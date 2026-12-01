@@ -4,6 +4,8 @@
 #  See:
 #	https://github.com/jmscott/work/blob/master/make-make
 #  Note:
+#	Why have two *.mkmk files?
+#
 #	Makefile variables can be extracted and defined from the the
 #	<package>.mkmk file with these recipes.  Example make code follows:
 #
@@ -73,6 +75,7 @@ GOSRCs="
 	compile.go
 	flow.go
 	help.go
+	map.go
 	parser.go
 	pass2.go
 	regexp.go

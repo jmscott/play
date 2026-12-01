@@ -14,7 +14,13 @@ type uint64_value struct {
 	is_null		bool
 }
 
-//  a river of uint64s
+//
+//  i am a river to my uint64s
+//
+//  Note:
+//	think deeply about sending uint64_value{} instead of &uint64_value
+//	how to benchmark?
+//
 
 type uint64_chan chan *uint64_value
 
@@ -30,17 +36,22 @@ var relop_uint64 = map[int]relop_uint64_func{
 		LT:			lt_ui64,
 	}
 
-type binop_uint64_func func (*flow, uint64_chan, uint64_chan) uint64_chan
-var binop_uint64 = map[int]binop_uint64_func{
-	}
-
 //  Wait for both left and right hand uint64_value of any binary operator
 
 func (left uint64_chan) wait2(right uint64_chan) (lv, rv *uint64_value) {
 	for lv == nil || rv == nil {
 		select {
-			case lv = <- left:
-			case rv = <- right:
+
+		case l := <- left:
+			if lv != nil {
+				freak("lv != nil")
+			}
+			lv = l
+		case r := <- right:
+			if rv != nil {
+				freak("rv != nil")
+			}
+			rv = r
 		}
 	}
 	return

@@ -26,6 +26,7 @@ type tuple struct {
 
 type projection struct {
 	command_ref	*command
+	map_s2s_ref	*map_s2s
 	att_ref		*attribute
 	sysatt_ref	*sysatt
 	field		uint8		//  Note: obsoluted by index channel?
@@ -198,6 +199,8 @@ func (proj *projection) String() string {
 		what = proj.sysatt_ref.String()
 	case proj.command_ref != nil:
 		what = proj.command_ref.String()
+	case proj.map_s2s_ref != nil:
+		what = proj.map_s2s_ref.String()
 	default:
 		what = "att and sys refs both nil"
 	}

@@ -118,6 +118,8 @@ func (p2 *pass2) walk_osx() {
 	}
 }
 
+//  map commands in flow or run onto *ast node
+
 func (p2 *pass2) map_osx(a *ast) error {
 	if a == nil {
 		return nil
@@ -201,7 +203,8 @@ func (p2 *pass2) osx_sysatt(a *ast) error {
 	return p2.osx_sysatt(a.next)
 }
 
-//  find all att *ast nodes to "flow/run <command>" statement
+//  find all user defined projections of attribute *ast to
+//  "flow/run <command>" statement
 
 func (p2 *pass2) osx_att(a *ast) error {
 
@@ -396,6 +399,8 @@ func (p2 *pass2) run_parent_argv(a *ast) {
 	}
 	p2.run_parent_argv(a.next)
 }
+
+//  all args to command must be strings
 
 func (p2 *pass2) argv_is_string(a *ast) error {
 	if a == nil {
@@ -595,9 +600,107 @@ func (p2 *pass2) parse_sets(root *ast) error {
 	return nil;
 }
 
+//  simple sanity tests for map[string]string expressions
+
+func (p2 *pass2) frisk_map_s2s(a *ast) {
+
+	if a == nil {
+		return
+	}
+	p2.frisk_map_s2s(a.left)
+	p2.frisk_map_s2s(a.right)
+
+	if a.yy_tok == MAP_S2S_REF {
+		yy_tok := a.parent.yy_tok
+
+		switch yy_tok {
+
+		case EXISTS, PUT, GET_MAP_S2S:
+
+		default:
+			a.corrupt("bad parent: %s", yy_name(yy_tok))
+		}
+	}
+	p2.frisk_map_s2s(a.next)
+}
+
+/*
+ *  Insure every flow invocations has at least one reference.
+ *
+ *  Note:
+ *	Typically not referering to flow tuples is a dumb errror, bit required.
+ *	What is the flow only has a side-effect?
+ *
+ *	What if reference is just to <flow>$sys_att and not to tuple.
+ *	Feels like a bug.
+ */
+
+func (p2 *pass2) flow_ref_count(a *ast) (err error) {
+
+	if a == nil {
+		return nil 
+	}
+	if err = p2.flow_ref_count(a.left);  err != nil {
+		return err
+	}
+	if err = p2.flow_ref_count(a.right);  err != nil {
+		return err
+	}
+	if a.yy_tok != FLOW {
+		return p2.flow_ref_count(a.next)
+	}
+	cmd := a.command_ref
+	if cmd == nil {
+		a.corrupt("command_ref==nil")
+	}
+	if cmd.ref_count == 0 {
+		return fmt.Errorf("flow not referenced: %s", cmd)
+	}
+	return nil
+}
+
+/*
+ *  Insure two different "put <expr> to <s2s>[...]" to same map_s2s_ref
+ */
+
+func (p2 *pass2) put_twice(root *ast) (err error) {
+
+	s2s := make(map[*map_s2s]bool)
+
+	var walk func(*ast)error
+
+	walk = func(a *ast) error {
+		if a == nil {
+			return nil
+		}
+		if err = walk(a.left);  err != nil {
+			return err
+		}
+		if err = walk(a.right);  err != nil {
+			return err
+		}
+		if a.yy_tok == PUT {
+			sref := a.map_s2s_ref
+			if sref == nil {
+				a.corrupt("sref==nil")
+			}
+			if s2s[sref] {
+				return fmt.Errorf(
+					"put to \"%s\" again, near line %d",
+					sref.name,
+					a.line_no,
+				)
+			}
+			s2s[sref] = true
+		}
+		return walk(a.next)
+	}
+	return walk(root)
+}
+
 //  Note:  move func back to inside p2.flow_depends()!
 
-func (p2 *pass2) is_PROJECT(a *ast) bool {
+func (p2 *pass2) is_cmd_PROJECT(a *ast) bool {
 	switch a.yy_tok {
 	case
 		PROJ_FLOW_SEQ,
@@ -622,23 +725,27 @@ func (p2 *pass2) is_PROJECT(a *ast) bool {
 }
 
 //  insure every command_ref depends on "flow command()"
+
 func (p2 *pass2) flow_depends(root *ast) error {
 	
 	depends := make(rel2_strXstr) 
 
 	flow_name := ""
 
-	//  build dependency relation between command projections.
+	//  build dependency relation between map projections.
 
 	var cmd_depends func(*ast)
 	cmd_depends = func(a *ast) {
-		if a == nil {
+		switch {
+		case a == nil:
 			return
-		}
-		if a.yy_tok == FLOW {
+		case a.yy_tok == FLOW:
 			flow_name = a.name
-		} else if p2.is_PROJECT(a) {
-			depends.add(a.ancestor(RUN).name, a.command_ref.name)
+		case p2.is_cmd_PROJECT(a):
+			run := a.ancestor(RUN)
+			if run != nil {
+				depends.add(run.name, a.command_ref.name)
+			}
 		}
 		cmd_depends(a.left)
 		cmd_depends(a.right)
@@ -732,9 +839,18 @@ func xpass2(root *ast) error {
 		return err
 	}
 
+	if err := p2.flow_ref_count(root);  err != nil {
+		return err
+	}
+
+	if err := p2.put_twice(root);  err != nil {
+		return err
+	}
+
 	p2.walk_osx()
 
-	p2.is_null(root)	// rewrite "IS NULL" ops
+	p2.is_null(root)	//  rewrite "IS NULL" ops
+	p2.frisk_map_s2s(root)	//  sanity test of various map expression
 
 	if err := p2.stmt_cycle();  err != nil {
 		return err
@@ -771,14 +887,21 @@ func xpass2(root *ast) error {
 
 	//  every command or flow reference traces back to statement
 	//  "flow <command();"
+
 	if err := p2.flow_depends(root);  err != nil {
+		return err
+	}
+
+	//  insure every flow tuple is refered.
+
+	if err := p2.flow_ref_count(root);  err != nil {
 		return err
 	}
 
 	p2.run_parent_argv(root)
 
 	/*
-	 *  second pass check of tree plumbing
+	 *  second pass check of tree plumbing, always implies corruption
 	 *
 	 *  Note:
 	 *	would be nice to specify error occured in after rewiring

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"sync"
 )
 
 //  A rummy records for temporal + tri-state logic: true, false, null, waiting
@@ -372,6 +373,7 @@ func (a *ast) is_bool() bool {
 	       IS_NULL_BOOL, IS_NULL_UINT64,  IS_NULL_STRING,
 	     IS_NOT_NULL,
 	       IS_NOT_NULL_BOOL, IS_NOT_NULL_UINT64, IS_NOT_NULL_STRING,
+	     EXISTS,
 	     MATCH, NOMATCH:
 		return true
 	case CONDITIONAL:
@@ -521,6 +523,7 @@ func (flo *flow) is_not_null_bool(in bool_chan) (out bool_chan) {
 	return out
 }
 //  ternary conditional operator (bool ? bool: bool)
+
 func (flo *flow) cond3_bool(
 	in_test, in_if_true, in_if_false bool_chan,
 ) (out bool_chan) {
@@ -554,6 +557,42 @@ func (flo *flow) cond3_bool(
 					out <- bv_f
 				}
 			}
+			flo = flo.next()
+		}
+	}()
+	return out
+}
+
+//  op: fanout a single bool value to multiple channels
+
+func (flo *flow) bool_fo(in bool_chan, count uint8) (out []bool_chan) {
+
+	out = make([]bool_chan, count)
+
+	for i := uint8(0); i < count; i++ {
+		out[i] = make(bool_chan)
+	}
+
+	go func() {
+		<-flo.compiling
+
+		for {
+
+			bv := <-in
+
+			//  broadcast to channels in output slice
+
+			var wg sync.WaitGroup
+
+			wg.Add(int(count))
+			for _, bc := range out {
+				go func() {
+					bc <- bv
+					wg.Done()
+				}()
+			}
+			wg.Wait()
+
 			flo = flo.next()
 		}
 	}()

@@ -37,6 +37,8 @@ func croak(format string, args ...interface{}) {
 	exit(16)
 }
 
+//  name of the ancestor run time frame from who called rcaller()
+
 func rcaller(frame int) string {
 
 	pc, _, _, ok := runtime.Caller(frame)
@@ -63,6 +65,8 @@ func stacktrace() {
 		0640,
 	)
 }
+
+//  does a variable exit in the environment?
 
 func env_bool(evar string) bool {
 
@@ -226,6 +230,14 @@ func die(format string, args ...interface{}) {
 	die_mux.Lock()
 	os.Stderr.Write([]byte("\nfloq: good bye, cruel world\n"))
 	panic(fmt.Sprintf(format, args...))
+}
+
+
+//  panic with a trace dump
+func freak(format string, args ...interface{}) {
+
+	trace(format, args...)
+	die(format, args...)
 }
 
 //  truncate a string to slen chars and conditionally append an ellipse

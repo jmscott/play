@@ -13,7 +13,12 @@ type string_value struct {
 	is_null		bool
 }
 
-//  let the strings flow
+//
+//  i am a river to my strings
+//
+//  Note:
+//	think deeply about sending string_value{} instead of &string_value
+//
 
 type string_chan chan *string_value
 
@@ -36,8 +41,17 @@ var relop_string = map[int]relop_str_func{
 func (left string_chan) wait2(right string_chan) (lv, rv *string_value) {
 	for lv == nil || rv == nil {
 		select {
-			case lv = <- left:
-			case rv = <- right:
+
+		case l := <- left:
+			if lv != nil {
+				freak("lv != nil")
+			}
+			lv = l
+		case r := <- right:
+			if rv != nil {
+				freak("rv != nil")
+			}
+			rv = r
 		}
 	}
 	return
@@ -58,13 +72,14 @@ func (flo *flow) concat(left, right string_chan) (out string_chan) {
 			sv := &string_value {
 				is_null:	lv.is_null || rv.is_null,
 			}
-			if !sv.is_null {
+			if sv.is_null == false {
 				var b strings.Builder
 
 				b.WriteString(lv.string)
 				b.WriteString(rv.string)
 				sv.string = b.String()
 			}
+
 			out <- sv
 
 			flo = flo.next()
@@ -89,7 +104,7 @@ func (flo *flow) eq_string(left, right string_chan) (out bool_chan) {
 			bv := &bool_value {
 				is_null:	lv.is_null || rv.is_null,
 			}
-			if !bv.is_null {
+			if bv.is_null == false {
 				bv.bool = lv.string == rv.string
 			}
 			out <- bv
@@ -122,10 +137,12 @@ func (flo *flow) neq_string(left, right string_chan) (out bool_chan) {
 			bv := &bool_value {
 				is_null:	lv.is_null || rv.is_null,
 			}
-			if !bv.is_null {
+			if bv.is_null == false {
 				bv.bool = lv.string != rv.string
 			}
+
 			out <- bv
+
 			flo = flo.next()
 		}
 	}()
@@ -135,7 +152,9 @@ func (flo *flow) neq_string(left, right string_chan) (out bool_chan) {
 
 //  neq_string() is an unbound version of flow.neq_string(),
 //  for global table.  see init()
+
 func neq_string(flo *flow, left, right string_chan) (out bool_chan) {
+
 	return flo.neq_string(left, right)
 }
 
@@ -154,7 +173,7 @@ func (flo *flow) gt_string(left, right string_chan) (out bool_chan) {
 			bv := &bool_value {
 				is_null:	lv.is_null || rv.is_null,
 			}
-			if !bv.is_null {
+			if bv.is_null == false {
 				bv.bool = lv.string > rv.string
 			}
 			out <- bv
@@ -165,6 +184,9 @@ func (flo *flow) gt_string(left, right string_chan) (out bool_chan) {
 
 	return out
 }
+
+//  gt_string() is an unbound version of flow.gt_string(),
+//  for global table.  see init()
 
 func gt_string(flo *flow, left, right string_chan) (out bool_chan) {
 	return flo.gt_string(left, right)
@@ -197,6 +219,9 @@ func (flo *flow) gte_string(left, right string_chan) (out bool_chan) {
 	return out
 }
 
+//  gte_string() is an unbound version of flow.gte_string(),
+//  for global table.  see init()
+
 func gte_string(flo *flow, left, right string_chan) (out bool_chan) {
 	return flo.gte_string(left, right)
 }
@@ -228,6 +253,9 @@ func (flo *flow) lt_string(left, right string_chan) (out bool_chan) {
 	return out
 }
 
+//  lt_string() is an unbound version of flow.lt_string(),
+//  for global table.  see init()
+
 func lt_string(flo *flow, left, right string_chan) (out bool_chan) {
 	return flo.lt_string(left, right)
 }
@@ -258,6 +286,9 @@ func (flo *flow) lte_string(left, right string_chan) (out bool_chan) {
 
 	return out
 }
+
+//  lte_string() is an unbound version of flow.lte_string(),
+//  for global table.  see init()
 
 func lte_string(flo *flow, left, right string_chan) (out bool_chan) {
 	return flo.lte_string(left, right)
@@ -301,7 +332,9 @@ func (a *ast) is_string() bool {
 		PROJ_OSX_WALL_DURATION_SECONDS,
 		PROJ_OSX_USER_SECONDS,
 		PROJ_OSX_SYS_SECONDS,
-		EXPAND_ENV:
+		EXPAND_ENV,
+		GET_MAP_S2S:
+
 		return true
 	case CAST, CAST_UINT64, CAST_BOOL, CAST_STRING:
 		if a.right.yy_tok == yy_STRING {
@@ -313,9 +346,11 @@ func (a *ast) is_string() bool {
 	return false
 }
 
+//
 //  no-op to cast a string to itself.
 //
 //  Note: eventually will optimize out this cast, in pass2.
+//
 
 func (flo *flow) cast_string(in string_chan) (out string_chan) {
 
@@ -325,10 +360,12 @@ func (flo *flow) cast_string(in string_chan) (out string_chan) {
 		<-flo.compiling
 
 		for {
-			out <-<-in
+			out <-<-in		//  golang so cool
+
 			flo = flo.next()
 		}
 	}()
+
 	return out
 }
 
@@ -385,26 +422,13 @@ func (sv *string_value) String() string {
 	return sv.string
 }
 
-//  op: write string value to null channel
-
-func (flo *flow) string_null(in string_chan) {
-
-	go func() {
-		<-flo.compiling
-
-		for {
-			<- in
-
-			flo = flo.next()
-		}
-	}()
-}
-
 //  op: fanout a single string value to multiple channels
 
 func (flo *flow) string_fo(in string_chan, count uint8) (out []string_chan) {
 
 	out = make([]string_chan, count)
+
+	//  make fanout channels
 
 	for i := uint8(0); i < count; i++ {
 		out[i] = make(string_chan)
@@ -417,7 +441,7 @@ func (flo *flow) string_fo(in string_chan, count uint8) (out []string_chan) {
 
 			sv := <-in
 
-			//  broadcast to channels in output slice
+			//  broadcast to set of fanout channels
 
 			var wg sync.WaitGroup
 
@@ -436,7 +460,10 @@ func (flo *flow) string_fo(in string_chan, count uint8) (out []string_chan) {
 	return out
 }
 
-//  ternary conditional operator (bool ? string: string)
+//  ternary conditional operator (bool ? string : string)
+//
+//  if <bool> is null then result is null.
+
 func (flo *flow) cond3_string(
 	in_test bool_chan,
 	in_if_true,
@@ -448,23 +475,40 @@ func (flo *flow) cond3_string(
 	go func() {
 		<- flo.compiling
 
+		null_str := &string_value{is_null:true}
+
 		for {
 			var bv *bool_value
 			var sv_t, sv_f *string_value
 
-			//  wait for test, if true and if false values
+			//  wait for boolean value for test and string values
+			//  for true:false
+
 			for bv == nil || sv_t == nil || sv_f == nil {
 				select {
-					case bv = <- in_test:
-					case sv_t = <- in_if_true:
-					case sv_f = <- in_if_false:
+				case b := <- in_test:
+					if bv != nil {
+						flo.offbeat("bv")
+					}
+					bv = b
+				case t := <- in_if_true:
+					if sv_t != nil {
+						flo.offbeat("sv_t")
+					}
+					sv_t = t
+				case f := <- in_if_false:
+					if sv_f != nil {
+						flo.offbeat("sv_f")
+					}
+					sv_f = f
 				}
 			}
 
 			//  if test is null then ?: expression is null;
-			//  otherwise send true or false strings.
+			//  otherwise send true or false (or null) strings.
+
 			if bv.is_null {
-				out <- &string_value{is_null:true}
+				out <- null_str
 			} else {
 				if bv.bool {
 					out <- sv_t
@@ -472,14 +516,16 @@ func (flo *flow) cond3_string(
 					out <- sv_f
 				}
 			}
+
 			flo = flo.next()
 		}
 	}()
+
 	return out
 }
 
 /*
- *  Project the idx'th field of a tab separated string.
+ *  Project the idx'th value of a tab separated string.
  *
  *  Note:
  *	why is this specific to a flow() statement?
@@ -504,15 +550,20 @@ func (flo *flow) proj_tsv_n(
 				select {
 				case s := <-in_str:
 					if sv != nil {
-						die("input out of sync: string")
+						flo.offbeat("sv")
 					}
 					sv = s
 				case i := <- in_idx:
 					if iv != nil {
-						die("input out of sync: index")
+						flo.offbeat("iv")
 					}
+
+					//  Note:
+					//	why is this a runtime error?
+					//	can pass2 detect 0 values index?
+
 					if i.is_null == false && i.uint64 == 0 {
-						die("tsv field is 0")
+						freak("tsv field is 0")
 					}
 					iv = i
 				}
@@ -528,10 +579,28 @@ func (flo *flow) proj_tsv_n(
 					sv.is_null = true
 				}
 			}
+
 			out <- sv
 
 			flo = flo.next()
 		}
 	}()
+
 	return
+}
+
+//  drain a string value, for when "put <expr> to s2s[<expr>] has no target.
+
+func (flo *flow) string_sink(in string_chan) {
+
+	go func() {
+
+		<-flo.compiling
+
+		for {
+			<- in
+
+			flo = flo.next()
+		}
+	}()
 }

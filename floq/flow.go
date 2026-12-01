@@ -50,9 +50,6 @@ func (flo *flow) new() *flow {
 	//
 	//  make channel for new floq sequences.
 	//
-	//  Note:
-	//	sync.Once() may not open channel before read.
-	//
 
 	if next_flow_seq == nil {
 		next_flow_seq = make(chan(uint64))
@@ -68,7 +65,11 @@ func (flo *flow) new() *flow {
 
 	seq := <- next_flow_seq
 
-	op_count := uint16(0)		//  compile incremenets first flow 
+	//  the first flow starts with op_count 0 and incremented by compile().
+	//  subsequent flows use op count of previous flows.  a flow is done
+	//  when all its opcodes finish.
+
+	op_count := uint16(0)
 
 	//  op count is static after compilation
 
@@ -99,6 +100,17 @@ func (flo *flow) incr() {
 	flo.op_count++
 }
 
+//   decrement operator count for a flow operation by -1
+
+func (flo *flow) decr() {
+	flo.wg_op.Add(-1)
+
+	if flo.op_count == 0 {
+		freak("op_count == 0")
+	}
+	flo.op_count--
+}
+
 //  start an os process as part of the "flow <command>" statement
 
 type osx_start struct {
@@ -119,7 +131,7 @@ func (flo *flow) next() *flow {
 	if floq_trace_next_op {
 		nm = fmt.Sprintf("%s#%d", rcaller(2), flo.seq)
 
-		trace("%s: hello", nm)
+		trace("%s: entered", nm)
 	}
 
 	flo.wg_op.Done()
@@ -307,4 +319,8 @@ func (flo *flow) proj_flow_tsv_att(
 		}
 	}()
 	return
+}
+
+func (flo *flow) offbeat(name string) {
+	freak("flow out of sync: value seen twice: " + name + " != nil")
 }

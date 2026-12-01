@@ -2,6 +2,8 @@
  *  Synopsis:
  *	Build an abstract syntax tree for "floq" language.
  *  Note:
+ *	-  add action "floq keywords" to list language keywords.
+ *
  *	-  can we relax the requirement that a "run <command>(..." must occur
  *	   before a projection of "<command>"?  why not just reorder the run
  *	   call order?
@@ -45,27 +47,26 @@ func init() {
 	name		string
 	string
 	uint64
-	int
 	command_ref	*command
 	tuple_ref	*tuple
+	map_s2s_ref	*map_s2s
 	sysatt		*sysatt
 }
 
 //  lowest numbered yytoken.  must be first in list.
 %token	__MIN_YYTOK
 
-%token	FLOQ
-%token	PARSE_ERROR
-%token	ARGV
-%token	yy_SET  ARRAY  
-%token	RUN  FLOW
+%token	FLOQ  FLOW  RUN  
+%token	GET  PUT  DELETE  IN  OUT  TO
+%token	ARGV  ARRAY
+%token	yy_SET
 %token	COMMAND  COMMANDS  COMMAND_LIST  COMMAND_REF  FLOW_REF
 %token	TUPLE  TUPLE_REF
 %token	DEFINE   AS
 %token	EXPAND_ENV
 %token	STMT_LIST
 %token	UINT64  STRING  NAME  NAME_LIST
-%token	yy_TRUE  yy_FALSE  yy_AND  yy_OR  NOT  yy_EMPTY
+%token	yy_TRUE  yy_FALSE  yy_BOOL  yy_AND  yy_OR  NOT  EXISTS  yy_EMPTY
 %token	yy_STRING  CAST
 %token	EQ  NEQ  GT  GTE  LT  LTE  MATCH  NOMATCH
 %token	CONCAT
@@ -74,8 +75,10 @@ func init() {
 %token	PROJ_OSX_STDOUT_TSV_N
 %token	PROJ_FLOW_TSV_ATT
 %token	MOD  MUL  DIV  ADD  SUB
+%token	MAP  MAP_S2S_REF  GET_MAP_S2S  PUT_MAP_S2S  EXISTS_MAP_S2S
+%token	PARSE_ERROR
 
-//  project the rusage variables <commamd>$<var>
+//  project system rusage variables of <commamd>$<var>
 
 %token	PROJ_OSX_EXIT_CODE
 %token	PROJ_OSX_PID
@@ -89,7 +92,7 @@ func init() {
 %token	PROJ_FLOW_SEQ
 
 %token	CAST_BOOL  CAST_UINT64  CAST_STRING
-%token	yy_IS  yy_NULL  IS_NULL
+%token	yy_IS  yy_NULL
 %token	IS_NULL  IS_NULL_UINT64  IS_NULL_STRING  IS_NULL_BOOL
 %token	IS_NOT_NULL  IS_NOT_NULL_UINT64  IS_NOT_NULL_STRING  IS_NOT_NULL_BOOL
 
@@ -104,7 +107,9 @@ func init() {
 %type	<ast>		constant  expr
 %type	<ast>		stmt  stmt_list
 %type	<ast>		value
+%type	<ast>		map_s2s
 %type	<command_ref>	COMMAND_REF  FLOW_REF
+%type	<map_s2s_ref>	MAP_S2S_REF  
 %type	<tuple_ref>	TUPLE_REF
 
 %right			'?'  ':'
@@ -112,7 +117,7 @@ func init() {
 %left			EQ  NEQ  GT  GTE  LT  LTE  MATCH  NOMATCH
 %left			ADD  SUB  CONCAT
 %left			MOD  MUL  DIV
-%right			yy_IS  NOT  EXPAND_ENV  CAST
+%right			yy_IS  NOT  EXISTS  EXPAND_ENV  CAST
 
 %%
 
@@ -120,6 +125,7 @@ flow:
 	  stmt_list
 	  {
 		lex := yylex.(*yyLexState)
+
 		$1.parent = lex.ast_root
 		lex.ast_root.left = $1
 	  }
@@ -165,8 +171,45 @@ constant:
 	  }
 	;
 
+map_s2s:
+	  MAP_S2S_REF  '['  expr  ']'
+	  {
+		lex := yylex.(*yyLexState)
+
+		sref := $1
+		idx := $3
+
+		if idx.is_string() == false {
+			lex.error("map: %s: [index] not string", sref)
+			return 0
+		}
+
+		a := lex.ast(MAP_S2S_REF, idx)
+		a.name = sref.name
+		a.map_s2s_ref = sref
+
+		$$ = a
+	  }
+	;
 expr:
 	  constant
+	|
+	  map_s2s
+	  {
+	  	lex := yylex.(*yyLexState)
+
+	  	s2s := $1
+		sref := s2s.map_s2s_ref
+
+		a := lex.ast(GET_MAP_S2S, s2s)
+
+		a.map_s2s_ref = sref
+		a.name = sref.name
+		sref.ref_count++
+		a.order = uint32(sref.ref_count)
+
+		$$ = a
+	  }
 	|
 	  expr  CAST  NAME  %prec CAST
 	  {
@@ -276,15 +319,17 @@ expr:
 	  {
 	  	lex := yylex.(*yyLexState)
 		cmd := $1
+		idx := $3
 
 		cmd.ref_count++
-		a := lex.ast(PROJ_FLOW_TSV_N, $3)
+		a := lex.ast(PROJ_FLOW_TSV_N, idx)
 		a.proj_ref = &projection{
 			command_ref:	cmd,
-			call_order: cmd.ref_count,
+			call_order:	cmd.ref_count,
 		}
 		a.command_ref = cmd
 		a.name = cmd.name
+
 		$$ = a
 	  }
 	|
@@ -475,15 +520,29 @@ expr:
 	|
 	  NOT  expr  %prec NOT
 	  {
-		$$ = yylex.(*yyLexState).new_bin_op(NOT, $2, nil)
+		$$ = yylex.(*yyLexState).new_uni_op(NOT, $2)
 		if $$ == nil {
 			return 0
 		}
 	  }
 	|
+	  EXISTS  map_s2s  %prec EXISTS
+	  {
+	  	lex := yylex.(*yyLexState)
+
+		s2s := $2
+
+		a := lex.new_uni_op(EXISTS, s2s)
+		if a == nil {
+			return 0
+		}
+
+		$$ = a
+	  }
+	|
 	  expr  yy_IS  yy_NULL  %prec yy_IS
 	  {
-	  	$$ = yylex.(*yyLexState).new_bin_op(IS_NULL, $1, nil)
+	  	$$ = yylex.(*yyLexState).new_uni_op(IS_NULL, $1)
 		if $$ == nil {
 			return 0
 		}
@@ -491,7 +550,8 @@ expr:
 	|
 	  expr  yy_IS  NOT  yy_NULL  %prec yy_IS
 	  {
-	  	$$ = yylex.(*yyLexState).new_bin_op(IS_NOT_NULL, $1, nil)
+	  	$$ = yylex.(*yyLexState).new_uni_op(IS_NOT_NULL, $1)
+
 		if $$ == nil {
 			return 0
 		}
@@ -517,6 +577,8 @@ expr:
 		//  result conditions must be same data type
 		switch {
 
+		//  both true/false expresions must be of the same type
+
 		case if_true.is_bool() && if_false.is_bool():
 		case if_true.is_uint64() && if_false.is_uint64():
 		case if_true.is_string() && if_false.is_string():
@@ -527,6 +589,7 @@ expr:
 		}
 
 		cond := lex.ast(CONDITIONAL)
+
 		cond.push_left(test)
 		cond.push_right(if_true)
 		cond.push_right(if_false)
@@ -688,6 +751,7 @@ stmt:
 
 		define := lex.ast(DEFINE, $5)
 		define.left.name = $3
+
 	  	$$ = define
 	  }
 	|
@@ -697,21 +761,43 @@ stmt:
 
 	  	lex := yylex.(*yyLexState)
 
-	  	define := lex.ast(DEFINE, lex.ast(TUPLE), $5)
+		name := $3
+		set := $5
+
+	  	define := lex.ast(DEFINE, lex.ast(TUPLE), set)
 
 		tup := define.left
-		tup.name = $3
-		tup.tuple_ref, err = (*tuple)(nil).new($3, $5)
+		tup.name = name
+		tup.tuple_ref, err = (*tuple)(nil).new(name, set)
 		if err != nil {
-			lex.error("tuple %s: %s", $3, err)
+			lex.error("tuple %s: %s", name, err)
 			return 0
 		}
 
 		//  Note:  why project $<string>3 instead of tup.name?
-		lex.name2ast[$<string>3] = tup
-		lex.name2tuple[$<string>3] = tup.tuple_ref
+		lex.name2ast[name] = tup
+		lex.name2tuple[name] = tup.tuple_ref
 
 		$$ = define
+	  }
+	|
+	  DEFINE  MAP  name
+	  {
+	  	lex := yylex.(*yyLexState)
+
+		amap := lex.ast(MAP, lex.ast(yy_STRING), lex.ast(yy_STRING))
+		amap.name = $3
+
+		define := lex.ast(DEFINE, amap)
+		define.name = $3
+
+		s2s := &map_s2s{
+			name:	amap.name,
+			s2s:	make(map[string]string),
+		}
+		lex.name2s2s_map[amap.name] = s2s
+
+	  	$$ = define
 	  }
 	|
 	  DEFINE  COMMAND  name  AS  set
@@ -820,6 +906,57 @@ stmt:
 		}
 		$$ = flow
 	  }
+	|
+	  PUT  expr  TO  map_s2s
+	  {
+	  	lex := yylex.(*yyLexState)
+
+		val := $2
+		s2s := $4
+
+		if val.is_string() == false {
+			lex.line_no = val.line_no
+			lex.error("put: map: %s: to value not string", val)
+			return 0
+		}
+
+		put := lex.ast(PUT)
+		put.map_s2s_ref = s2s.map_s2s_ref
+		put.push_left(val)
+		put.push_left(s2s.left)
+
+		$$ = put
+	  }
+	|
+	  PUT  expr  TO  map_s2s  WHEN  expr
+	  {
+	  	lex := yylex.(*yyLexState)
+
+		val := $2
+		s2s := $4
+		sref := s2s.map_s2s_ref
+		when := $6
+
+		if val.is_string() == false {
+			lex.line_no = val.line_no
+			lex.error("put: map: %s: to clause not string", sref)
+			return 0
+		}
+
+		if when.is_bool() == false {
+			lex.line_no = when.line_no
+			lex.error("put: map: %s: when clause not bool", sref)
+			return 0
+		}
+
+		put := lex.ast(PUT)
+		put.map_s2s_ref = sref
+		put.push_left(val)
+		put.push_left(s2s.left)
+		put.push_left(when)
+
+		$$ = put
+	  }
 	;
 
 stmt_list:
@@ -855,19 +992,28 @@ arg_list:
 var keyword = map[string]int{
 	"and":			yy_AND,
 	"as":			AS,
+	"bool":			yy_BOOL,
 	"command":		COMMAND,
 	"commands":		COMMANDS,
 	"define":		DEFINE,
+	"delete":		DELETE,
+	"exists":		EXISTS,
 	"ExpandEnv":		EXPAND_ENV,
 	"false":		yy_FALSE,
 	"flow":			FLOW,
+	"get":			GET,
+	"in":			IN,
 	"is":			yy_IS,
+	"map":			MAP,
 	"not":			NOT,
 	"null":			yy_NULL,
 	"or":			yy_OR,
+	"out":			OUT,
+	"put":			PUT,
 	"run":			RUN,
 	"set":			yy_SET,
 	"string":		yy_STRING,
+	"to":			TO,
 	"true":			yy_TRUE,
 	"tuple":		TUPLE,
 	"when":			WHEN,
@@ -889,10 +1035,12 @@ type yyLexState struct {
 	name2ast		map[string]*ast
 	name2cmd		map[string]*command
 	name2tuple		map[string]*tuple
+	name2s2s_map		map[string]*map_s2s
 	set_stack		[]*set
 
 	command_ref		*command
 	tuple_ref		*tuple
+	map_s2s_ref		*map_s2s
 	name_is_name		bool
 
 	//  map "run <command>(..." ast nodes
@@ -921,8 +1069,8 @@ func (lex *yyLexState) run(cmd *command, argv, when *ast) (run *ast) {
 		lex.error("command used in flow statement: %s", cmd)
 		return nil
 	}
-	if when != nil && !when.is_bool() {
-		lex.error("%s: when not boolean: %s", cmd, when)
+	if when != nil && when.is_bool() == false {
+		lex.error("run: %s: when clause not bool: %s", cmd, when)
 		return nil
 	}
 	run = lex.ast(RUN, argv, when) 
@@ -930,7 +1078,7 @@ func (lex *yyLexState) run(cmd *command, argv, when *ast) (run *ast) {
 	if lex.cmd2RUN == nil {
 		lex.cmd2RUN = make(map[*command]*ast)
 	} else if lex.cmd2RUN[cmd] != nil {
-		lex.error("command already run: %s", cmd)
+		lex.error("run: %s: command already run", cmd)
 		return nil
 	}
 
@@ -962,24 +1110,24 @@ func (lex *yyLexState) flow(cmd *command) (flow *ast) {
 	return
 }
 
-func (lex *yyLexState) ast(yy_tok int, args...*ast) *ast {
-	an := &ast{
+func (lex *yyLexState) ast(yy_tok int, kids...*ast) *ast {
+	parent := &ast{
 		yy_tok:		yy_tok,
 		line_no:	lex.line_no,
 	}
-	for i, a := range args {
+	for i, a := range kids {
 		if a == nil {		//  Note: ever nil?
 			continue
 		}
 		if i == 0 {
-			an.push_left(a)
+			parent.push_left(a)
 		} else if i == 1 {
-			an.push_right(a)
+			parent.push_right(a)
 		} else {
-			an.corrupt("ast: more than two args")
+			parent.corrupt("ast: more than two kids")
 		}
 	}
-	return an
+	return parent
 }
 
 /*
@@ -1150,7 +1298,8 @@ func (lex *yyLexState) scan_raw_string(yylval *yySymType) (eof bool, err error) 
 /*
  *  Scan quoted string that is the same as a raw string but escaped new-line.
  */
-func (lex *yyLexState) scan_quote_string(yylval *yySymType) (eof bool, err error) {
+func (lex *yyLexState) scan_quote_string(
+	yylval *yySymType) (eof bool, err error) {
 	var c rune
 	s := ""
 
@@ -1256,12 +1405,20 @@ func (lex *yyLexState) scan_word(
 		return COMMAND_REF, nil
 	}
 
-	//  TUPLE REFERENCE IN "COMMAND DEFINE" ?
+	//  TUPLE REFERENCE IN "define command ..." ?
 
 	if lex.name2tuple[w] != nil {
 		lex.tuple_ref = lex.name2tuple[w]
 		yylval.tuple_ref = lex.tuple_ref
 		return TUPLE_REF, nil
+	}
+
+	//  MAP [string[]string reference?
+
+	if lex.name2s2s_map[w] != nil  {
+		lex.map_s2s_ref = lex.name2s2s_map[w]
+		yylval.map_s2s_ref = lex.map_s2s_ref
+		return MAP_S2S_REF, nil
 	}
 
 	//  AST NODE ?
@@ -1306,15 +1463,18 @@ func (lex *yyLexState) scan_uint64(yylval *yySymType, c rune) (err error) {
 	return
 }
 
-//  Note: move to pass2?
-
 func (lex *yyLexState) new_bin_op(tok int, left, right *ast) (a *ast) {
 
 	//  error with left node
 
 	el := func(format string, args...interface{}) *ast {
 		lex.line_no = left.line_no
-		lex.error(yy_name(tok) + ": " + format, args...)
+		lex.error(
+			yy_name(tok) +
+			": left expression: " +
+			format,
+			args...,
+		)
 		return nil
 	}
 
@@ -1322,47 +1482,44 @@ func (lex *yyLexState) new_bin_op(tok int, left, right *ast) (a *ast) {
 
 	er := func(format string, args...interface{}) *ast {
 		lex.line_no = right.line_no
-		lex.error(yy_name(tok) + ": " + format, args...)
+		lex.error(
+			yy_name(tok) +
+			": right expression: " +
+			format,
+			args...,
+		)
 		return nil
 	}
 
 	switch tok {
-	case NOT:
-		if left.is_bool() == false {
-			return el("not bool")
-		}
 	case yy_AND, yy_OR:
 		if left.is_bool() == false {
-			return el("left not bool: %s", left)
+			return el("not bool: %s", left)
 		}
 		if right.is_bool() == false {
-			return er("right not bool: %s", right)
+			return er("not bool: %s", right)
 		}
 	case EQ, NEQ, LT, LTE, GTE, GT:
 		can_compare := (left.is_string() && right.is_string()) ||
 		               (left.is_uint64() && right.is_uint64()) ||
 		               (left.is_bool() && right.is_bool())
-		if !can_compare {
+		if can_compare == false {
 			return el("can not compare: (%s, %s)", left, right)
 		}
 	case CONCAT, MATCH, NOMATCH:
 		if left.is_string() == false {
-			return el("left not string: %s", left)
+			return el("not string: %s", left)
 		}
 		if right.is_string() == false {
-			return er("right not string: %s", right)
+			return er("not string: %s", right)
 		}
 	case MOD, MUL, DIV, ADD, SUB:
 		if left.is_uint64() == false {
-			return el("left is not uint64: %s", left)
+			return el("not uint64: %s", left)
 		}
 		if right.is_uint64() == false {
-			return er("right is not uint64: %s", right)
+			return er("not uint64: %s", right)
 		}
-	case IS_NULL, IS_NOT_NULL:
-		lex.line_no = left.line_no
-	default:
-		die("new_bin_op: yy token: %s", yy_name(tok))
 	}
 
 	a = &ast{
@@ -1376,6 +1533,34 @@ func (lex *yyLexState) new_bin_op(tok int, left, right *ast) (a *ast) {
 		right.parent = a
 	}
 	return a
+}
+
+func (lex *yyLexState) new_uni_op(tok int, expr *ast) (a *ast) {
+
+	e := func(format string, args...interface{}) *ast {
+		lex.line_no = expr.line_no
+		lex.error(yy_name(tok) + ": " + format, args...)
+		return nil
+	}
+
+	switch tok {
+	case NOT:
+		if expr.is_bool() == false {
+			return e("expression not bool")
+		}
+	case IS_NULL, IS_NOT_NULL, EXISTS:
+	default:
+		die("new_uni_op: yy token: %s", yy_name(tok))
+	}
+
+	a = &ast{
+		yy_tok:		tok,
+		left:		expr,
+		line_no:	expr.line_no,	//  ought to be op line no
+	}
+	expr.parent = a
+	lex.line_no = expr.line_no
+	return
 }
 
 //  lexical scan of a token
@@ -1569,6 +1754,7 @@ func parse(in io.RuneReader) (*ast, error) {
 		name2ast:	make(map[string]*ast),
 		name2cmd:	make(map[string]*command),
 		name2tuple:	make(map[string]*tuple),
+		name2s2s_map:	make(map[string]*map_s2s),
 		ast_root:	&ast{
 					yy_tok:		FLOQ,
 					line_no:	1,

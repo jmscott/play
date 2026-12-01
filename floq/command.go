@@ -238,9 +238,8 @@ func (flo *flow) osx_run_aw(
 				//  wait for "when" expression resolve
 
 				case b := <-when:
-					//  cheap sanity test
 					if bv != nil {
-						die("bv seen twice")
+						flo.offbeat("bv")
 					}
 					bv = b
 
@@ -248,9 +247,8 @@ func (flo *flow) osx_run_aw(
 
 				case a := <-args:
 
-					//  cheap sanity test
 					if av != nil {
-						die("av seen twice")
+						flo.offbeat("av")
 					}
 					av = a
 				}
@@ -313,7 +311,8 @@ func (flo *flow) argv(in_args []string_chan) (out argv_chan) {
 }
 
 //  drain an osx record, for when "run <command>" has no target
-func (flo *flow) osx_null(in osx_chan) {
+
+func (flo *flow) osx_sink(in osx_chan) {
 
 	go func() {
 		<-flo.compiling
@@ -348,7 +347,7 @@ func (flo *flow) osx_proj_tsv(
 				"%s: %s#%d: xv.Stdout: ",
 				cmd,
 				att,
-				att.tab_field,
+				tab_field,
 			)
 		die(fmt + format, args...)
 	}
@@ -361,7 +360,7 @@ func (flo *flow) osx_proj_tsv(
 
 			var str string
 
-			if !xv.is_null {
+			if xv.is_null == false {
 				str = strings.TrimRight(xv.Stdout, "\n")
 				if str == "" {
 					_die("empty string")
@@ -381,9 +380,10 @@ func (flo *flow) osx_proj_tsv(
 				}
 
 				str = fld[tab_field]
+				//  Note: croaking on no match too extreme!
 				if att.matches.MatchString(str) == false {
 					_die(
-						"matches fails: %s !~ %s",
+						"matches failed: %s !~ %s",
 						att.matches.String(),
 						str,
 					)

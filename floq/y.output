@@ -2,8 +2,9 @@
 state 0
 	$accept: .flow $end 
 
-	RUN  shift 5
 	FLOW  shift 6
+	RUN  shift 5
+	PUT  shift 7
 	DEFINE  shift 4
 	.  error
 
@@ -22,33 +23,36 @@ state 2
 	flow:  stmt_list.    (1)
 	stmt_list:  stmt_list.stmt ';' 
 
-	RUN  shift 5
 	FLOW  shift 6
+	RUN  shift 5
+	PUT  shift 7
 	DEFINE  shift 4
-	.  reduce 1 (src line 119)
+	.  reduce 1 (src line 124)
 
-	stmt  goto 7
+	stmt  goto 8
 
 state 3
 	stmt_list:  stmt.';' 
 
-	';'  shift 8
+	';'  shift 9
 	.  error
 
 
 state 4
 	stmt:  DEFINE.yy_SET name AS set 
 	stmt:  DEFINE.TUPLE name AS set 
+	stmt:  DEFINE.MAP name 
 	stmt:  DEFINE.COMMAND name AS set 
 	stmt:  DEFINE.COMMAND name '.' name 
 	stmt:  DEFINE.COMMANDS '(' name_list ')' AS set 
 	stmt:  DEFINE.COMMAND '(' 
 	stmt:  DEFINE.COMMAND name '.' TUPLE_REF AS set 
 
-	yy_SET  shift 9
-	COMMAND  shift 11
-	COMMANDS  shift 12
-	TUPLE  shift 10
+	yy_SET  shift 10
+	COMMAND  shift 13
+	COMMANDS  shift 14
+	TUPLE  shift 11
+	MAP  shift 12
 	.  error
 
 
@@ -57,8 +61,8 @@ state 5
 	stmt:  RUN.COMMAND_REF '(' arg_list ')' WHEN expr 
 	stmt:  RUN.COMMAND_REF '(' arg_list ')' 
 
-	COMMAND_REF  shift 14
-	NAME  shift 13
+	COMMAND_REF  shift 16
+	NAME  shift 15
 	.  error
 
 
@@ -66,924 +70,910 @@ state 6
 	stmt:  FLOW.NAME 
 	stmt:  FLOW.COMMAND_REF '(' ')' 
 
-	COMMAND_REF  shift 16
-	NAME  shift 15
+	COMMAND_REF  shift 18
+	NAME  shift 17
 	.  error
 
 
 state 7
-	stmt_list:  stmt_list stmt.';' 
+	stmt:  PUT.expr TO map_s2s 
+	stmt:  PUT.expr TO map_s2s WHEN expr 
 
-	';'  shift 17
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
+	string  goto 29
+	constant  goto 20
+	expr  goto 19
+	map_s2s  goto 21
 
 state 8
-	stmt_list:  stmt ';'.    (74)
+	stmt_list:  stmt_list stmt.';' 
 
-	.  reduce 74 (src line 825)
+	';'  shift 35
+	.  error
 
 
 state 9
-	stmt:  DEFINE yy_SET.name AS set 
+	stmt_list:  stmt ';'.    (80)
 
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
-	.  error
+	.  reduce 80 (src line 962)
 
-	name  goto 18
 
 state 10
-	stmt:  DEFINE TUPLE.name AS set 
+	stmt:  DEFINE yy_SET.name AS set 
 
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
 	.  error
 
-	name  goto 23
+	name  goto 36
 
 state 11
+	stmt:  DEFINE TUPLE.name AS set 
+
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
+	.  error
+
+	name  goto 41
+
+state 12
+	stmt:  DEFINE MAP.name 
+
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
+	.  error
+
+	name  goto 42
+
+state 13
 	stmt:  DEFINE COMMAND.name AS set 
 	stmt:  DEFINE COMMAND.name '.' name 
 	stmt:  DEFINE COMMAND.'(' 
 	stmt:  DEFINE COMMAND.name '.' TUPLE_REF AS set 
 
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
-	'('  shift 25
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
+	'('  shift 44
 	.  error
 
-	name  goto 24
-
-state 12
-	stmt:  DEFINE COMMANDS.'(' name_list ')' AS set 
-
-	'('  shift 26
-	.  error
-
-
-state 13
-	stmt:  RUN NAME.    (69)
-
-	.  reduce 69 (src line 774)
-
+	name  goto 43
 
 state 14
-	stmt:  RUN COMMAND_REF.'(' arg_list ')' WHEN expr 
-	stmt:  RUN COMMAND_REF.'(' arg_list ')' 
+	stmt:  DEFINE COMMANDS.'(' name_list ')' AS set 
 
-	'('  shift 27
+	'('  shift 45
 	.  error
 
 
 state 15
-	stmt:  FLOW NAME.    (70)
+	stmt:  RUN NAME.    (73)
 
-	.  reduce 70 (src line 783)
+	.  reduce 73 (src line 860)
 
 
 state 16
-	stmt:  FLOW COMMAND_REF.'(' ')' 
+	stmt:  RUN COMMAND_REF.'(' arg_list ')' WHEN expr 
+	stmt:  RUN COMMAND_REF.'(' arg_list ')' 
 
-	'('  shift 28
+	'('  shift 46
 	.  error
 
 
 state 17
-	stmt_list:  stmt_list stmt ';'.    (75)
+	stmt:  FLOW NAME.    (74)
 
-	.  reduce 75 (src line 830)
+	.  reduce 74 (src line 869)
 
 
 state 18
-	stmt:  DEFINE yy_SET name.AS set 
+	stmt:  FLOW COMMAND_REF.'(' ')' 
 
-	AS  shift 29
+	'('  shift 47
 	.  error
 
 
 state 19
-	name:  NAME.    (43)
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr.yy_OR expr 
+	expr:  expr.LT expr 
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr.NEQ expr 
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
+	stmt:  PUT expr.TO map_s2s 
+	stmt:  PUT expr.TO map_s2s WHEN expr 
 
-	.  reduce 43 (src line 538)
+	TO  shift 67
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
+	.  error
 
 
 state 20
-	name:  COMMAND_REF.    (44)
+	expr:  constant.    (9)
 
-	.  reduce 44 (src line 546)
+	.  reduce 9 (src line 194)
 
 
 state 21
-	name:  FLOW_REF.    (45)
+	expr:  map_s2s.    (10)
 
-	.  reduce 45 (src line 552)
+	.  reduce 10 (src line 196)
 
 
 state 22
-	name:  TUPLE_REF.    (46)
+	expr:  COMMAND_REF.'$' $$13 name 
+	expr:  COMMAND_REF.'.' $$16 name 
+	expr:  COMMAND_REF.'[' expr ']' 
 
-	.  reduce 46 (src line 558)
+	'['  shift 70
+	'$'  shift 68
+	'.'  shift 69
+	.  error
 
 
 state 23
-	stmt:  DEFINE TUPLE name.AS set 
+	expr:  NAME.'.' 
 
-	AS  shift 30
+	'.'  shift 71
 	.  error
 
 
 state 24
-	stmt:  DEFINE COMMAND name.AS set 
-	stmt:  DEFINE COMMAND name.'.' name 
-	stmt:  DEFINE COMMAND name.'.' TUPLE_REF AS set 
+	expr:  FLOW_REF.'[' expr ']' 
+	expr:  FLOW_REF.'.' $$20 name 
+	expr:  FLOW_REF.'$' $$22 name 
 
-	AS  shift 31
-	'.'  shift 32
+	'['  shift 72
+	'$'  shift 74
+	'.'  shift 73
 	.  error
 
 
 state 25
-	stmt:  DEFINE COMMAND '('.    (67)
+	expr:  NOT.expr 
 
-	.  reduce 67 (src line 744)
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
+	.  error
 
+	string  goto 29
+	constant  goto 20
+	expr  goto 75
+	map_s2s  goto 21
 
 state 26
-	stmt:  DEFINE COMMANDS '('.name_list ')' AS set 
+	expr:  EXISTS.map_s2s 
 
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
+	MAP_S2S_REF  shift 32
 	.  error
 
-	name  goto 34
-	name_list  goto 33
+	map_s2s  goto 76
 
 state 27
-	stmt:  RUN COMMAND_REF '('.arg_list ')' WHEN expr 
-	stmt:  RUN COMMAND_REF '('.arg_list ')' 
-	arg_list: .    (76)
+	expr:  '('.expr ')' 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
-	.  reduce 76 (src line 837)
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
+	.  error
 
-	string  goto 44
-	arg_list  goto 35
-	constant  goto 37
-	expr  goto 36
+	string  goto 29
+	constant  goto 20
+	expr  goto 77
+	map_s2s  goto 21
 
 state 28
-	stmt:  FLOW COMMAND_REF '('.')' 
+	constant:  UINT64.    (4)
 
-	')'  shift 49
-	.  error
+	.  reduce 4 (src line 148)
 
 
 state 29
-	stmt:  DEFINE yy_SET name AS.set 
+	constant:  string.    (5)
 
-	'{'  shift 51
-	.  error
+	.  reduce 5 (src line 154)
 
-	set  goto 50
 
 state 30
-	stmt:  DEFINE TUPLE name AS.set 
+	constant:  yy_TRUE.    (6)
 
-	'{'  shift 51
-	.  error
+	.  reduce 6 (src line 156)
 
-	set  goto 52
 
 state 31
-	stmt:  DEFINE COMMAND name AS.set 
+	constant:  yy_FALSE.    (7)
 
-	'{'  shift 51
-	.  error
+	.  reduce 7 (src line 164)
 
-	set  goto 53
 
 state 32
-	stmt:  DEFINE COMMAND name '.'.name 
-	stmt:  DEFINE COMMAND name '.'.TUPLE_REF AS set 
+	map_s2s:  MAP_S2S_REF.'[' expr ']' 
 
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 55
-	NAME  shift 19
+	'['  shift 78
 	.  error
 
-	name  goto 54
 
 state 33
-	name_list:  name_list.',' name 
-	stmt:  DEFINE COMMANDS '(' name_list.')' AS set 
+	string:  STRING.    (2)
 
-	')'  shift 57
-	','  shift 56
-	.  error
+	.  reduce 2 (src line 134)
 
 
 state 34
-	name_list:  name.    (60)
+	string:  EXPAND_ENV.string 
 
-	.  reduce 60 (src line 655)
+	EXPAND_ENV  shift 34
+	STRING  shift 33
+	.  error
 
+	string  goto 79
 
 state 35
-	stmt:  RUN COMMAND_REF '(' arg_list.')' WHEN expr 
-	stmt:  RUN COMMAND_REF '(' arg_list.')' 
-	arg_list:  arg_list.',' expr 
+	stmt_list:  stmt_list stmt ';'.    (81)
 
-	')'  shift 58
-	','  shift 59
-	.  error
+	.  reduce 81 (src line 967)
 
 
 state 36
-	expr:  expr.CAST NAME 
-	expr:  expr.CAST yy_STRING 
-	expr:  expr.yy_AND expr 
-	expr:  expr.yy_OR expr 
-	expr:  expr.LT expr 
-	expr:  expr.LTE expr 
-	expr:  expr.EQ expr 
-	expr:  expr.NEQ expr 
-	expr:  expr.GTE expr 
-	expr:  expr.GT expr 
-	expr:  expr.MATCH expr 
-	expr:  expr.NOMATCH expr 
-	expr:  expr.CONCAT expr 
-	expr:  expr.MOD expr 
-	expr:  expr.MUL expr 
-	expr:  expr.DIV expr 
-	expr:  expr.SUB expr 
-	expr:  expr.ADD expr 
-	expr:  expr.yy_IS yy_NULL 
-	expr:  expr.yy_IS NOT yy_NULL 
-	expr:  expr.'?' expr ':' expr 
-	arg_list:  expr.    (77)
+	stmt:  DEFINE yy_SET name.AS set 
 
-	yy_AND  shift 61
-	yy_OR  shift 62
-	CAST  shift 60
-	EQ  shift 65
-	NEQ  shift 66
-	GT  shift 68
-	GTE  shift 67
-	LT  shift 63
-	LTE  shift 64
-	MATCH  shift 69
-	NOMATCH  shift 70
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	'?'  shift 78
-	.  reduce 77 (src line 842)
+	AS  shift 80
+	.  error
 
 
 state 37
-	expr:  constant.    (8)
+	name:  NAME.    (46)
 
-	.  reduce 8 (src line 168)
+	.  reduce 46 (src line 601)
 
 
 state 38
-	expr:  COMMAND_REF.'$' $$11 name 
-	expr:  COMMAND_REF.'.' $$14 name 
-	expr:  COMMAND_REF.'[' expr ']' 
+	name:  COMMAND_REF.    (47)
 
-	'$'  shift 79
-	'.'  shift 80
-	'['  shift 81
-	.  error
+	.  reduce 47 (src line 609)
 
 
 state 39
-	expr:  NAME.'.' 
+	name:  FLOW_REF.    (48)
 
-	'.'  shift 82
-	.  error
+	.  reduce 48 (src line 615)
 
 
 state 40
-	expr:  FLOW_REF.'[' expr ']' 
-	expr:  FLOW_REF.'.' $$18 name 
-	expr:  FLOW_REF.'$' $$20 name 
+	name:  TUPLE_REF.    (49)
 
-	'$'  shift 85
-	'.'  shift 84
-	'['  shift 83
-	.  error
+	.  reduce 49 (src line 621)
 
 
 state 41
-	expr:  NOT.expr 
+	stmt:  DEFINE TUPLE name.AS set 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	AS  shift 81
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 86
 
 state 42
-	expr:  '('.expr ')' 
+	stmt:  DEFINE MAP name.    (67)
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
-	.  error
+	.  reduce 67 (src line 783)
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 87
 
 state 43
-	constant:  UINT64.    (4)
+	stmt:  DEFINE COMMAND name.AS set 
+	stmt:  DEFINE COMMAND name.'.' name 
+	stmt:  DEFINE COMMAND name.'.' TUPLE_REF AS set 
 
-	.  reduce 4 (src line 142)
+	AS  shift 82
+	'.'  shift 83
+	.  error
 
 
 state 44
-	constant:  string.    (5)
+	stmt:  DEFINE COMMAND '('.    (71)
 
-	.  reduce 5 (src line 148)
+	.  reduce 71 (src line 830)
 
 
 state 45
-	constant:  yy_TRUE.    (6)
+	stmt:  DEFINE COMMANDS '('.name_list ')' AS set 
 
-	.  reduce 6 (src line 150)
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
+	.  error
 
+	name  goto 85
+	name_list  goto 84
 
 state 46
-	constant:  yy_FALSE.    (7)
+	stmt:  RUN COMMAND_REF '('.arg_list ')' WHEN expr 
+	stmt:  RUN COMMAND_REF '('.arg_list ')' 
+	arg_list: .    (82)
 
-	.  reduce 7 (src line 158)
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
+	.  reduce 82 (src line 974)
 
+	string  goto 29
+	arg_list  goto 86
+	constant  goto 20
+	expr  goto 87
+	map_s2s  goto 21
 
 state 47
-	string:  STRING.    (2)
+	stmt:  FLOW COMMAND_REF '('.')' 
 
-	.  reduce 2 (src line 128)
+	')'  shift 88
+	.  error
 
 
 state 48
-	string:  EXPAND_ENV.string 
-
-	EXPAND_ENV  shift 48
-	STRING  shift 47
-	.  error
-
-	string  goto 88
-
-state 49
-	stmt:  FLOW COMMAND_REF '(' ')'.    (73)
-
-	.  reduce 73 (src line 813)
-
-
-state 50
-	stmt:  DEFINE yy_SET name AS set.    (62)
-
-	.  reduce 62 (src line 684)
-
-
-state 51
-	set:  '{'.$$58 element_list '}' 
-	$$58: .    (58)
-
-	.  reduce 58 (src line 642)
-
-	$$58  goto 89
-
-state 52
-	stmt:  DEFINE TUPLE name AS set.    (63)
-
-	.  reduce 63 (src line 693)
-
-
-state 53
-	stmt:  DEFINE COMMAND name AS set.    (64)
-
-	.  reduce 64 (src line 716)
-
-
-state 54
-	stmt:  DEFINE COMMAND name '.' name.    (65)
-
-	.  reduce 65 (src line 727)
-
-
-state 55
-	name:  TUPLE_REF.    (46)
-	stmt:  DEFINE COMMAND name '.' TUPLE_REF.AS set 
-
-	AS  shift 90
-	.  reduce 46 (src line 558)
-
-
-state 56
-	name_list:  name_list ','.name 
-
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
-	.  error
-
-	name  goto 91
-
-state 57
-	stmt:  DEFINE COMMANDS '(' name_list ')'.AS set 
-
-	AS  shift 92
-	.  error
-
-
-state 58
-	stmt:  RUN COMMAND_REF '(' arg_list ')'.WHEN expr 
-	stmt:  RUN COMMAND_REF '(' arg_list ')'.    (72)
-
-	WHEN  shift 93
-	.  reduce 72 (src line 803)
-
-
-state 59
-	arg_list:  arg_list ','.expr 
-
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
-	.  error
-
-	string  goto 44
-	constant  goto 37
-	expr  goto 94
-
-state 60
 	expr:  expr CAST.NAME 
 	expr:  expr CAST.yy_STRING 
 
-	NAME  shift 95
-	yy_STRING  shift 96
+	NAME  shift 89
+	yy_STRING  shift 90
 	.  error
 
 
-state 61
+state 49
 	expr:  expr yy_AND.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 97
+	string  goto 29
+	constant  goto 20
+	expr  goto 91
+	map_s2s  goto 21
 
-state 62
+state 50
 	expr:  expr yy_OR.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 98
+	string  goto 29
+	constant  goto 20
+	expr  goto 92
+	map_s2s  goto 21
 
-state 63
+state 51
 	expr:  expr LT.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 99
+	string  goto 29
+	constant  goto 20
+	expr  goto 93
+	map_s2s  goto 21
 
-state 64
+state 52
 	expr:  expr LTE.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 100
+	string  goto 29
+	constant  goto 20
+	expr  goto 94
+	map_s2s  goto 21
 
-state 65
+state 53
 	expr:  expr EQ.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 101
+	string  goto 29
+	constant  goto 20
+	expr  goto 95
+	map_s2s  goto 21
 
-state 66
+state 54
 	expr:  expr NEQ.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 102
+	string  goto 29
+	constant  goto 20
+	expr  goto 96
+	map_s2s  goto 21
 
-state 67
+state 55
 	expr:  expr GTE.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 103
+	string  goto 29
+	constant  goto 20
+	expr  goto 97
+	map_s2s  goto 21
 
-state 68
+state 56
 	expr:  expr GT.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 104
+	string  goto 29
+	constant  goto 20
+	expr  goto 98
+	map_s2s  goto 21
 
-state 69
+state 57
 	expr:  expr MATCH.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 105
+	string  goto 29
+	constant  goto 20
+	expr  goto 99
+	map_s2s  goto 21
 
-state 70
+state 58
 	expr:  expr NOMATCH.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 106
+	string  goto 29
+	constant  goto 20
+	expr  goto 100
+	map_s2s  goto 21
 
-state 71
+state 59
 	expr:  expr CONCAT.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 107
+	string  goto 29
+	constant  goto 20
+	expr  goto 101
+	map_s2s  goto 21
 
-state 72
+state 60
 	expr:  expr MOD.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 108
+	string  goto 29
+	constant  goto 20
+	expr  goto 102
+	map_s2s  goto 21
 
-state 73
+state 61
 	expr:  expr MUL.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 109
+	string  goto 29
+	constant  goto 20
+	expr  goto 103
+	map_s2s  goto 21
 
-state 74
+state 62
 	expr:  expr DIV.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 110
+	string  goto 29
+	constant  goto 20
+	expr  goto 104
+	map_s2s  goto 21
 
-state 75
+state 63
 	expr:  expr SUB.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 111
+	string  goto 29
+	constant  goto 20
+	expr  goto 105
+	map_s2s  goto 21
 
-state 76
+state 64
 	expr:  expr ADD.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 112
+	string  goto 29
+	constant  goto 20
+	expr  goto 106
+	map_s2s  goto 21
 
-state 77
+state 65
 	expr:  expr yy_IS.yy_NULL 
 	expr:  expr yy_IS.NOT yy_NULL 
 
-	NOT  shift 114
-	yy_NULL  shift 113
+	NOT  shift 108
+	yy_NULL  shift 107
 	.  error
 
 
-state 78
+state 66
 	expr:  expr '?'.expr ':' expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 115
+	string  goto 29
+	constant  goto 20
+	expr  goto 109
+	map_s2s  goto 21
 
-state 79
-	expr:  COMMAND_REF '$'.$$11 name 
-	$$11: .    (11)
+state 67
+	stmt:  PUT expr TO.map_s2s 
+	stmt:  PUT expr TO.map_s2s WHEN expr 
 
-	.  reduce 11 (src line 193)
+	MAP_S2S_REF  shift 32
+	.  error
 
-	$$11  goto 116
+	map_s2s  goto 110
 
-state 80
-	expr:  COMMAND_REF '.'.$$14 name 
-	$$14: .    (14)
+state 68
+	expr:  COMMAND_REF '$'.$$13 name 
+	$$13: .    (13)
 
-	.  reduce 14 (src line 217)
+	.  reduce 13 (src line 236)
 
-	$$14  goto 117
+	$$13  goto 111
 
-state 81
+state 69
+	expr:  COMMAND_REF '.'.$$16 name 
+	$$16: .    (16)
+
+	.  reduce 16 (src line 260)
+
+	$$16  goto 112
+
+state 70
 	expr:  COMMAND_REF '['.expr ']' 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 118
+	string  goto 29
+	constant  goto 20
+	expr  goto 113
+	map_s2s  goto 21
 
-state 82
-	expr:  NAME '.'.    (13)
+state 71
+	expr:  NAME '.'.    (15)
 
-	.  reduce 13 (src line 209)
+	.  reduce 15 (src line 252)
 
 
-state 83
+state 72
 	expr:  FLOW_REF '['.expr ']' 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 119
+	string  goto 29
+	constant  goto 20
+	expr  goto 114
+	map_s2s  goto 21
 
-state 84
-	expr:  FLOW_REF '.'.$$18 name 
-	$$18: .    (18)
-
-	.  reduce 18 (src line 290)
-
-	$$18  goto 120
-
-state 85
-	expr:  FLOW_REF '$'.$$20 name 
+state 73
+	expr:  FLOW_REF '.'.$$20 name 
 	$$20: .    (20)
 
-	.  reduce 20 (src line 323)
+	.  reduce 20 (src line 335)
 
-	$$20  goto 121
+	$$20  goto 115
 
-state 86
+state 74
+	expr:  FLOW_REF '$'.$$22 name 
+	$$22: .    (22)
+
+	.  reduce 22 (src line 368)
+
+	$$22  goto 116
+
+state 75
 	expr:  expr.CAST NAME 
 	expr:  expr.CAST yy_STRING 
 	expr:  expr.yy_AND expr 
@@ -1002,17 +992,23 @@ state 86
 	expr:  expr.DIV expr 
 	expr:  expr.SUB expr 
 	expr:  expr.ADD expr 
-	expr:  NOT expr.    (38)
+	expr:  NOT expr.    (40)
 	expr:  expr.yy_IS yy_NULL 
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	yy_IS  shift 77
-	.  reduce 38 (src line 475)
+	CAST  shift 48
+	yy_IS  shift 65
+	.  reduce 40 (src line 520)
 
 
-state 87
+state 76
+	expr:  EXISTS map_s2s.    (41)
+
+	.  reduce 41 (src line 528)
+
+
+state 77
 	expr:  expr.CAST NAME 
 	expr:  expr.CAST yy_STRING 
 	expr:  expr.yy_AND expr 
@@ -1036,88 +1032,302 @@ state 87
 	expr:  '(' expr.')' 
 	expr:  expr.'?' expr ':' expr 
 
-	yy_AND  shift 61
-	yy_OR  shift 62
-	CAST  shift 60
-	EQ  shift 65
-	NEQ  shift 66
-	GT  shift 68
-	GTE  shift 67
-	LT  shift 63
-	LTE  shift 64
-	MATCH  shift 69
-	NOMATCH  shift 70
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	'?'  shift 78
-	')'  shift 122
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
+	')'  shift 117
 	.  error
+
+
+state 78
+	map_s2s:  MAP_S2S_REF '['.expr ']' 
+
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
+	.  error
+
+	string  goto 29
+	constant  goto 20
+	expr  goto 118
+	map_s2s  goto 21
+
+state 79
+	string:  EXPAND_ENV string.    (3)
+
+	.  reduce 3 (src line 140)
+
+
+state 80
+	stmt:  DEFINE yy_SET name AS.set 
+
+	'{'  shift 120
+	.  error
+
+	set  goto 119
+
+state 81
+	stmt:  DEFINE TUPLE name AS.set 
+
+	'{'  shift 120
+	.  error
+
+	set  goto 121
+
+state 82
+	stmt:  DEFINE COMMAND name AS.set 
+
+	'{'  shift 120
+	.  error
+
+	set  goto 122
+
+state 83
+	stmt:  DEFINE COMMAND name '.'.name 
+	stmt:  DEFINE COMMAND name '.'.TUPLE_REF AS set 
+
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 124
+	NAME  shift 37
+	.  error
+
+	name  goto 123
+
+state 84
+	name_list:  name_list.',' name 
+	stmt:  DEFINE COMMANDS '(' name_list.')' AS set 
+
+	')'  shift 126
+	','  shift 125
+	.  error
+
+
+state 85
+	name_list:  name.    (63)
+
+	.  reduce 63 (src line 718)
+
+
+state 86
+	stmt:  RUN COMMAND_REF '(' arg_list.')' WHEN expr 
+	stmt:  RUN COMMAND_REF '(' arg_list.')' 
+	arg_list:  arg_list.',' expr 
+
+	')'  shift 127
+	','  shift 128
+	.  error
+
+
+state 87
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr.yy_OR expr 
+	expr:  expr.LT expr 
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr.NEQ expr 
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
+	arg_list:  expr.    (83)
+
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
+	.  reduce 83 (src line 979)
 
 
 state 88
-	string:  EXPAND_ENV string.    (3)
+	stmt:  FLOW COMMAND_REF '(' ')'.    (77)
 
-	.  reduce 3 (src line 134)
+	.  reduce 77 (src line 899)
 
 
 state 89
-	set:  '{' $$58.element_list '}' 
+	expr:  expr CAST NAME.    (11)
 
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
-	.  error
+	.  reduce 11 (src line 213)
 
-	name  goto 125
-	element  goto 124
-	element_list  goto 123
 
 state 90
-	stmt:  DEFINE COMMAND name '.' TUPLE_REF AS.set 
+	expr:  expr CAST yy_STRING.    (12)
 
-	'{'  shift 51
-	.  error
+	.  reduce 12 (src line 227)
 
-	set  goto 126
 
 state 91
-	name_list:  name_list ',' name.    (61)
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr yy_AND expr.    (24)
+	expr:  expr.yy_OR expr 
+	expr:  expr.LT expr 
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr.NEQ expr 
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
 
-	.  reduce 61 (src line 668)
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	.  reduce 24 (src line 390)
 
 
 state 92
-	stmt:  DEFINE COMMANDS '(' name_list ')' AS.set 
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr.yy_OR expr 
+	expr:  expr yy_OR expr.    (25)
+	expr:  expr.LT expr 
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr.NEQ expr 
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
 
-	'{'  shift 51
-	.  error
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	.  reduce 25 (src line 398)
 
-	set  goto 127
 
 state 93
-	stmt:  RUN COMMAND_REF '(' arg_list ')' WHEN.expr 
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr.yy_OR expr 
+	expr:  expr.LT expr 
+	expr:  expr LT expr.    (26)
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr.NEQ expr 
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
-	.  error
+	CAST  shift 48
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	.  reduce 26 (src line 406)
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 128
 
 state 94
 	expr:  expr.CAST NAME 
@@ -1126,6 +1336,7 @@ state 94
 	expr:  expr.yy_OR expr 
 	expr:  expr.LT expr 
 	expr:  expr.LTE expr 
+	expr:  expr LTE expr.    (27)
 	expr:  expr.EQ expr 
 	expr:  expr.NEQ expr 
 	expr:  expr.GTE expr 
@@ -1141,53 +1352,99 @@ state 94
 	expr:  expr.yy_IS yy_NULL 
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
-	arg_list:  arg_list ',' expr.    (78)
 
-	yy_AND  shift 61
-	yy_OR  shift 62
-	CAST  shift 60
-	EQ  shift 65
-	NEQ  shift 66
-	GT  shift 68
-	GTE  shift 67
-	LT  shift 63
-	LTE  shift 64
-	MATCH  shift 69
-	NOMATCH  shift 70
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	'?'  shift 78
-	.  reduce 78 (src line 847)
+	CAST  shift 48
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	.  reduce 27 (src line 414)
 
 
 state 95
-	expr:  expr CAST NAME.    (9)
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr.yy_OR expr 
+	expr:  expr.LT expr 
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr EQ expr.    (28)
+	expr:  expr.NEQ expr 
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
 
-	.  reduce 9 (src line 170)
+	CAST  shift 48
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	.  reduce 28 (src line 422)
 
 
 state 96
-	expr:  expr CAST yy_STRING.    (10)
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr.yy_OR expr 
+	expr:  expr.LT expr 
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr.NEQ expr 
+	expr:  expr NEQ expr.    (29)
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
 
-	.  reduce 10 (src line 184)
+	CAST  shift 48
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	.  reduce 29 (src line 430)
 
 
 state 97
 	expr:  expr.CAST NAME 
 	expr:  expr.CAST yy_STRING 
 	expr:  expr.yy_AND expr 
-	expr:  expr yy_AND expr.    (22)
 	expr:  expr.yy_OR expr 
 	expr:  expr.LT expr 
 	expr:  expr.LTE expr 
 	expr:  expr.EQ expr 
 	expr:  expr.NEQ expr 
 	expr:  expr.GTE expr 
+	expr:  expr GTE expr.    (30)
 	expr:  expr.GT expr 
 	expr:  expr.MATCH expr 
 	expr:  expr.NOMATCH expr 
@@ -1201,23 +1458,15 @@ state 97
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	EQ  shift 65
-	NEQ  shift 66
-	GT  shift 68
-	GTE  shift 67
-	LT  shift 63
-	LTE  shift 64
-	MATCH  shift 69
-	NOMATCH  shift 70
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	.  reduce 22 (src line 345)
+	CAST  shift 48
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	.  reduce 30 (src line 438)
 
 
 state 98
@@ -1225,13 +1474,13 @@ state 98
 	expr:  expr.CAST yy_STRING 
 	expr:  expr.yy_AND expr 
 	expr:  expr.yy_OR expr 
-	expr:  expr yy_OR expr.    (23)
 	expr:  expr.LT expr 
 	expr:  expr.LTE expr 
 	expr:  expr.EQ expr 
 	expr:  expr.NEQ expr 
 	expr:  expr.GTE expr 
 	expr:  expr.GT expr 
+	expr:  expr GT expr.    (31)
 	expr:  expr.MATCH expr 
 	expr:  expr.NOMATCH expr 
 	expr:  expr.CONCAT expr 
@@ -1244,23 +1493,15 @@ state 98
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	EQ  shift 65
-	NEQ  shift 66
-	GT  shift 68
-	GTE  shift 67
-	LT  shift 63
-	LTE  shift 64
-	MATCH  shift 69
-	NOMATCH  shift 70
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	.  reduce 23 (src line 353)
+	CAST  shift 48
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	.  reduce 31 (src line 446)
 
 
 state 99
@@ -1269,13 +1510,13 @@ state 99
 	expr:  expr.yy_AND expr 
 	expr:  expr.yy_OR expr 
 	expr:  expr.LT expr 
-	expr:  expr LT expr.    (24)
 	expr:  expr.LTE expr 
 	expr:  expr.EQ expr 
 	expr:  expr.NEQ expr 
 	expr:  expr.GTE expr 
 	expr:  expr.GT expr 
 	expr:  expr.MATCH expr 
+	expr:  expr MATCH expr.    (32)
 	expr:  expr.NOMATCH expr 
 	expr:  expr.CONCAT expr 
 	expr:  expr.MOD expr 
@@ -1287,15 +1528,15 @@ state 99
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	.  reduce 24 (src line 361)
+	CAST  shift 48
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	.  reduce 32 (src line 454)
 
 
 state 100
@@ -1305,13 +1546,13 @@ state 100
 	expr:  expr.yy_OR expr 
 	expr:  expr.LT expr 
 	expr:  expr.LTE expr 
-	expr:  expr LTE expr.    (25)
 	expr:  expr.EQ expr 
 	expr:  expr.NEQ expr 
 	expr:  expr.GTE expr 
 	expr:  expr.GT expr 
 	expr:  expr.MATCH expr 
 	expr:  expr.NOMATCH expr 
+	expr:  expr NOMATCH expr.    (33)
 	expr:  expr.CONCAT expr 
 	expr:  expr.MOD expr 
 	expr:  expr.MUL expr 
@@ -1322,15 +1563,15 @@ state 100
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	.  reduce 25 (src line 369)
+	CAST  shift 48
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	.  reduce 33 (src line 463)
 
 
 state 101
@@ -1341,13 +1582,13 @@ state 101
 	expr:  expr.LT expr 
 	expr:  expr.LTE expr 
 	expr:  expr.EQ expr 
-	expr:  expr EQ expr.    (26)
 	expr:  expr.NEQ expr 
 	expr:  expr.GTE expr 
 	expr:  expr.GT expr 
 	expr:  expr.MATCH expr 
 	expr:  expr.NOMATCH expr 
 	expr:  expr.CONCAT expr 
+	expr:  expr CONCAT expr.    (34)
 	expr:  expr.MOD expr 
 	expr:  expr.MUL expr 
 	expr:  expr.DIV expr 
@@ -1357,15 +1598,12 @@ state 101
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	.  reduce 26 (src line 377)
+	CAST  shift 48
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	yy_IS  shift 65
+	.  reduce 34 (src line 472)
 
 
 state 102
@@ -1377,13 +1615,13 @@ state 102
 	expr:  expr.LTE expr 
 	expr:  expr.EQ expr 
 	expr:  expr.NEQ expr 
-	expr:  expr NEQ expr.    (27)
 	expr:  expr.GTE expr 
 	expr:  expr.GT expr 
 	expr:  expr.MATCH expr 
 	expr:  expr.NOMATCH expr 
 	expr:  expr.CONCAT expr 
 	expr:  expr.MOD expr 
+	expr:  expr MOD expr.    (35)
 	expr:  expr.MUL expr 
 	expr:  expr.DIV expr 
 	expr:  expr.SUB expr 
@@ -1392,15 +1630,9 @@ state 102
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	.  reduce 27 (src line 385)
+	CAST  shift 48
+	yy_IS  shift 65
+	.  reduce 35 (src line 480)
 
 
 state 103
@@ -1413,13 +1645,13 @@ state 103
 	expr:  expr.EQ expr 
 	expr:  expr.NEQ expr 
 	expr:  expr.GTE expr 
-	expr:  expr GTE expr.    (28)
 	expr:  expr.GT expr 
 	expr:  expr.MATCH expr 
 	expr:  expr.NOMATCH expr 
 	expr:  expr.CONCAT expr 
 	expr:  expr.MOD expr 
 	expr:  expr.MUL expr 
+	expr:  expr MUL expr.    (36)
 	expr:  expr.DIV expr 
 	expr:  expr.SUB expr 
 	expr:  expr.ADD expr 
@@ -1427,15 +1659,9 @@ state 103
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	.  reduce 28 (src line 393)
+	CAST  shift 48
+	yy_IS  shift 65
+	.  reduce 36 (src line 488)
 
 
 state 104
@@ -1449,28 +1675,22 @@ state 104
 	expr:  expr.NEQ expr 
 	expr:  expr.GTE expr 
 	expr:  expr.GT expr 
-	expr:  expr GT expr.    (29)
 	expr:  expr.MATCH expr 
 	expr:  expr.NOMATCH expr 
 	expr:  expr.CONCAT expr 
 	expr:  expr.MOD expr 
 	expr:  expr.MUL expr 
 	expr:  expr.DIV expr 
+	expr:  expr DIV expr.    (37)
 	expr:  expr.SUB expr 
 	expr:  expr.ADD expr 
 	expr:  expr.yy_IS yy_NULL 
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	.  reduce 29 (src line 401)
+	CAST  shift 48
+	yy_IS  shift 65
+	.  reduce 37 (src line 496)
 
 
 state 105
@@ -1485,27 +1705,24 @@ state 105
 	expr:  expr.GTE expr 
 	expr:  expr.GT expr 
 	expr:  expr.MATCH expr 
-	expr:  expr MATCH expr.    (30)
 	expr:  expr.NOMATCH expr 
 	expr:  expr.CONCAT expr 
 	expr:  expr.MOD expr 
 	expr:  expr.MUL expr 
 	expr:  expr.DIV expr 
 	expr:  expr.SUB expr 
+	expr:  expr SUB expr.    (38)
 	expr:  expr.ADD expr 
 	expr:  expr.yy_IS yy_NULL 
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	.  reduce 30 (src line 409)
+	CAST  shift 48
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	yy_IS  shift 65
+	.  reduce 38 (src line 504)
 
 
 state 106
@@ -1521,225 +1738,39 @@ state 106
 	expr:  expr.GT expr 
 	expr:  expr.MATCH expr 
 	expr:  expr.NOMATCH expr 
-	expr:  expr NOMATCH expr.    (31)
 	expr:  expr.CONCAT expr 
 	expr:  expr.MOD expr 
 	expr:  expr.MUL expr 
 	expr:  expr.DIV expr 
 	expr:  expr.SUB expr 
 	expr:  expr.ADD expr 
+	expr:  expr ADD expr.    (39)
 	expr:  expr.yy_IS yy_NULL 
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	CAST  shift 60
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	.  reduce 31 (src line 418)
+	CAST  shift 48
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	yy_IS  shift 65
+	.  reduce 39 (src line 512)
 
 
 state 107
-	expr:  expr.CAST NAME 
-	expr:  expr.CAST yy_STRING 
-	expr:  expr.yy_AND expr 
-	expr:  expr.yy_OR expr 
-	expr:  expr.LT expr 
-	expr:  expr.LTE expr 
-	expr:  expr.EQ expr 
-	expr:  expr.NEQ expr 
-	expr:  expr.GTE expr 
-	expr:  expr.GT expr 
-	expr:  expr.MATCH expr 
-	expr:  expr.NOMATCH expr 
-	expr:  expr.CONCAT expr 
-	expr:  expr CONCAT expr.    (32)
-	expr:  expr.MOD expr 
-	expr:  expr.MUL expr 
-	expr:  expr.DIV expr 
-	expr:  expr.SUB expr 
-	expr:  expr.ADD expr 
-	expr:  expr.yy_IS yy_NULL 
-	expr:  expr.yy_IS NOT yy_NULL 
-	expr:  expr.'?' expr ':' expr 
+	expr:  expr yy_IS yy_NULL.    (42)
 
-	CAST  shift 60
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	yy_IS  shift 77
-	.  reduce 32 (src line 427)
+	.  reduce 42 (src line 542)
 
 
 state 108
-	expr:  expr.CAST NAME 
-	expr:  expr.CAST yy_STRING 
-	expr:  expr.yy_AND expr 
-	expr:  expr.yy_OR expr 
-	expr:  expr.LT expr 
-	expr:  expr.LTE expr 
-	expr:  expr.EQ expr 
-	expr:  expr.NEQ expr 
-	expr:  expr.GTE expr 
-	expr:  expr.GT expr 
-	expr:  expr.MATCH expr 
-	expr:  expr.NOMATCH expr 
-	expr:  expr.CONCAT expr 
-	expr:  expr.MOD expr 
-	expr:  expr MOD expr.    (33)
-	expr:  expr.MUL expr 
-	expr:  expr.DIV expr 
-	expr:  expr.SUB expr 
-	expr:  expr.ADD expr 
-	expr:  expr.yy_IS yy_NULL 
-	expr:  expr.yy_IS NOT yy_NULL 
-	expr:  expr.'?' expr ':' expr 
-
-	CAST  shift 60
-	yy_IS  shift 77
-	.  reduce 33 (src line 435)
-
-
-state 109
-	expr:  expr.CAST NAME 
-	expr:  expr.CAST yy_STRING 
-	expr:  expr.yy_AND expr 
-	expr:  expr.yy_OR expr 
-	expr:  expr.LT expr 
-	expr:  expr.LTE expr 
-	expr:  expr.EQ expr 
-	expr:  expr.NEQ expr 
-	expr:  expr.GTE expr 
-	expr:  expr.GT expr 
-	expr:  expr.MATCH expr 
-	expr:  expr.NOMATCH expr 
-	expr:  expr.CONCAT expr 
-	expr:  expr.MOD expr 
-	expr:  expr.MUL expr 
-	expr:  expr MUL expr.    (34)
-	expr:  expr.DIV expr 
-	expr:  expr.SUB expr 
-	expr:  expr.ADD expr 
-	expr:  expr.yy_IS yy_NULL 
-	expr:  expr.yy_IS NOT yy_NULL 
-	expr:  expr.'?' expr ':' expr 
-
-	CAST  shift 60
-	yy_IS  shift 77
-	.  reduce 34 (src line 443)
-
-
-state 110
-	expr:  expr.CAST NAME 
-	expr:  expr.CAST yy_STRING 
-	expr:  expr.yy_AND expr 
-	expr:  expr.yy_OR expr 
-	expr:  expr.LT expr 
-	expr:  expr.LTE expr 
-	expr:  expr.EQ expr 
-	expr:  expr.NEQ expr 
-	expr:  expr.GTE expr 
-	expr:  expr.GT expr 
-	expr:  expr.MATCH expr 
-	expr:  expr.NOMATCH expr 
-	expr:  expr.CONCAT expr 
-	expr:  expr.MOD expr 
-	expr:  expr.MUL expr 
-	expr:  expr.DIV expr 
-	expr:  expr DIV expr.    (35)
-	expr:  expr.SUB expr 
-	expr:  expr.ADD expr 
-	expr:  expr.yy_IS yy_NULL 
-	expr:  expr.yy_IS NOT yy_NULL 
-	expr:  expr.'?' expr ':' expr 
-
-	CAST  shift 60
-	yy_IS  shift 77
-	.  reduce 35 (src line 451)
-
-
-state 111
-	expr:  expr.CAST NAME 
-	expr:  expr.CAST yy_STRING 
-	expr:  expr.yy_AND expr 
-	expr:  expr.yy_OR expr 
-	expr:  expr.LT expr 
-	expr:  expr.LTE expr 
-	expr:  expr.EQ expr 
-	expr:  expr.NEQ expr 
-	expr:  expr.GTE expr 
-	expr:  expr.GT expr 
-	expr:  expr.MATCH expr 
-	expr:  expr.NOMATCH expr 
-	expr:  expr.CONCAT expr 
-	expr:  expr.MOD expr 
-	expr:  expr.MUL expr 
-	expr:  expr.DIV expr 
-	expr:  expr.SUB expr 
-	expr:  expr SUB expr.    (36)
-	expr:  expr.ADD expr 
-	expr:  expr.yy_IS yy_NULL 
-	expr:  expr.yy_IS NOT yy_NULL 
-	expr:  expr.'?' expr ':' expr 
-
-	CAST  shift 60
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	yy_IS  shift 77
-	.  reduce 36 (src line 459)
-
-
-state 112
-	expr:  expr.CAST NAME 
-	expr:  expr.CAST yy_STRING 
-	expr:  expr.yy_AND expr 
-	expr:  expr.yy_OR expr 
-	expr:  expr.LT expr 
-	expr:  expr.LTE expr 
-	expr:  expr.EQ expr 
-	expr:  expr.NEQ expr 
-	expr:  expr.GTE expr 
-	expr:  expr.GT expr 
-	expr:  expr.MATCH expr 
-	expr:  expr.NOMATCH expr 
-	expr:  expr.CONCAT expr 
-	expr:  expr.MOD expr 
-	expr:  expr.MUL expr 
-	expr:  expr.DIV expr 
-	expr:  expr.SUB expr 
-	expr:  expr.ADD expr 
-	expr:  expr ADD expr.    (37)
-	expr:  expr.yy_IS yy_NULL 
-	expr:  expr.yy_IS NOT yy_NULL 
-	expr:  expr.'?' expr ':' expr 
-
-	CAST  shift 60
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	yy_IS  shift 77
-	.  reduce 37 (src line 467)
-
-
-state 113
-	expr:  expr yy_IS yy_NULL.    (39)
-
-	.  reduce 39 (src line 483)
-
-
-state 114
 	expr:  expr yy_IS NOT.yy_NULL 
 
 	yy_NULL  shift 129
 	.  error
 
 
-state 115
+state 109
 	expr:  expr.CAST NAME 
 	expr:  expr.CAST yy_STRING 
 	expr:  expr.yy_AND expr 
@@ -1763,52 +1794,60 @@ state 115
 	expr:  expr.'?' expr ':' expr 
 	expr:  expr '?' expr.':' expr 
 
-	yy_AND  shift 61
-	yy_OR  shift 62
-	CAST  shift 60
-	EQ  shift 65
-	NEQ  shift 66
-	GT  shift 68
-	GTE  shift 67
-	LT  shift 63
-	LTE  shift 64
-	MATCH  shift 69
-	NOMATCH  shift 70
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	'?'  shift 78
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
 	':'  shift 130
 	.  error
 
 
-state 116
-	expr:  COMMAND_REF '$' $$11.name 
+state 110
+	stmt:  PUT expr TO map_s2s.    (78)
+	stmt:  PUT expr TO map_s2s.WHEN expr 
 
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
-	.  error
+	WHEN  shift 131
+	.  reduce 78 (src line 909)
 
-	name  goto 131
 
-state 117
-	expr:  COMMAND_REF '.' $$14.name 
+state 111
+	expr:  COMMAND_REF '$' $$13.name 
 
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
 	.  error
 
 	name  goto 132
 
-state 118
+state 112
+	expr:  COMMAND_REF '.' $$16.name 
+
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
+	.  error
+
+	name  goto 133
+
+state 113
 	expr:  expr.CAST NAME 
 	expr:  expr.CAST yy_STRING 
 	expr:  COMMAND_REF '[' expr.']' 
@@ -1832,30 +1871,30 @@ state 118
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	yy_AND  shift 61
-	yy_OR  shift 62
-	CAST  shift 60
-	EQ  shift 65
-	NEQ  shift 66
-	GT  shift 68
-	GTE  shift 67
-	LT  shift 63
-	LTE  shift 64
-	MATCH  shift 69
-	NOMATCH  shift 70
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	'?'  shift 78
-	']'  shift 133
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
+	']'  shift 134
 	.  error
 
 
-state 119
+state 114
 	expr:  expr.CAST NAME 
 	expr:  expr.CAST yy_STRING 
 	expr:  FLOW_REF '[' expr.']' 
@@ -1879,92 +1918,59 @@ state 119
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
 
-	yy_AND  shift 61
-	yy_OR  shift 62
-	CAST  shift 60
-	EQ  shift 65
-	NEQ  shift 66
-	GT  shift 68
-	GTE  shift 67
-	LT  shift 63
-	LTE  shift 64
-	MATCH  shift 69
-	NOMATCH  shift 70
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	'?'  shift 78
-	']'  shift 134
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
+	']'  shift 135
 	.  error
 
 
-state 120
-	expr:  FLOW_REF '.' $$18.name 
+state 115
+	expr:  FLOW_REF '.' $$20.name 
 
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
-	.  error
-
-	name  goto 135
-
-state 121
-	expr:  FLOW_REF '$' $$20.name 
-
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
 	.  error
 
 	name  goto 136
 
-state 122
-	expr:  '(' expr ')'.    (41)
+state 116
+	expr:  FLOW_REF '$' $$22.name 
 
-	.  reduce 41 (src line 499)
-
-
-state 123
-	element_list:  element_list.',' element 
-	set:  '{' $$58 element_list.'}' 
-
-	','  shift 137
-	'}'  shift 138
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
 	.  error
 
+	name  goto 137
 
-state 124
-	element_list:  element.    (51)
+state 117
+	expr:  '(' expr ')'.    (44)
 
-	.  reduce 51 (src line 588)
-
-
-state 125
-	element:  name.':' value 
-
-	':'  shift 139
-	.  error
+	.  reduce 44 (src line 559)
 
 
-state 126
-	stmt:  DEFINE COMMAND name '.' TUPLE_REF AS set.    (68)
-
-	.  reduce 68 (src line 750)
-
-
-state 127
-	stmt:  DEFINE COMMANDS '(' name_list ')' AS set.    (66)
-
-	.  reduce 66 (src line 733)
-
-
-state 128
+state 118
+	map_s2s:  MAP_S2S_REF '[' expr.']' 
 	expr:  expr.CAST NAME 
 	expr:  expr.CAST yy_STRING 
 	expr:  expr.yy_AND expr 
@@ -1986,128 +1992,268 @@ state 128
 	expr:  expr.yy_IS yy_NULL 
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
-	stmt:  RUN COMMAND_REF '(' arg_list ')' WHEN expr.    (71)
 
-	yy_AND  shift 61
-	yy_OR  shift 62
-	CAST  shift 60
-	EQ  shift 65
-	NEQ  shift 66
-	GT  shift 68
-	GTE  shift 67
-	LT  shift 63
-	LTE  shift 64
-	MATCH  shift 69
-	NOMATCH  shift 70
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	'?'  shift 78
-	.  reduce 71 (src line 792)
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
+	']'  shift 138
+	.  error
 
+
+state 119
+	stmt:  DEFINE yy_SET name AS set.    (65)
+
+	.  reduce 65 (src line 747)
+
+
+state 120
+	set:  '{'.$$61 element_list '}' 
+	$$61: .    (61)
+
+	.  reduce 61 (src line 705)
+
+	$$61  goto 139
+
+state 121
+	stmt:  DEFINE TUPLE name AS set.    (66)
+
+	.  reduce 66 (src line 757)
+
+
+state 122
+	stmt:  DEFINE COMMAND name AS set.    (68)
+
+	.  reduce 68 (src line 802)
+
+
+state 123
+	stmt:  DEFINE COMMAND name '.' name.    (69)
+
+	.  reduce 69 (src line 813)
+
+
+state 124
+	name:  TUPLE_REF.    (49)
+	stmt:  DEFINE COMMAND name '.' TUPLE_REF.AS set 
+
+	AS  shift 140
+	.  reduce 49 (src line 621)
+
+
+state 125
+	name_list:  name_list ','.name 
+
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
+	.  error
+
+	name  goto 141
+
+state 126
+	stmt:  DEFINE COMMANDS '(' name_list ')'.AS set 
+
+	AS  shift 142
+	.  error
+
+
+state 127
+	stmt:  RUN COMMAND_REF '(' arg_list ')'.WHEN expr 
+	stmt:  RUN COMMAND_REF '(' arg_list ')'.    (76)
+
+	WHEN  shift 143
+	.  reduce 76 (src line 889)
+
+
+state 128
+	arg_list:  arg_list ','.expr 
+
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
+	.  error
+
+	string  goto 29
+	constant  goto 20
+	expr  goto 144
+	map_s2s  goto 21
 
 state 129
-	expr:  expr yy_IS NOT yy_NULL.    (40)
+	expr:  expr yy_IS NOT yy_NULL.    (43)
 
-	.  reduce 40 (src line 491)
+	.  reduce 43 (src line 550)
 
 
 state 130
 	expr:  expr '?' expr ':'.expr 
 
-	COMMAND_REF  shift 38
-	FLOW_REF  shift 40
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	NAME  shift 39
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	NOT  shift 41
-	'('  shift 42
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
 	.  error
 
-	string  goto 44
-	constant  goto 37
-	expr  goto 140
+	string  goto 29
+	constant  goto 20
+	expr  goto 145
+	map_s2s  goto 21
 
 state 131
-	expr:  COMMAND_REF '$' $$11 name.    (12)
+	stmt:  PUT expr TO map_s2s WHEN.expr 
 
-	.  reduce 12 (src line 200)
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
+	.  error
 
+	string  goto 29
+	constant  goto 20
+	expr  goto 146
+	map_s2s  goto 21
 
 state 132
-	expr:  COMMAND_REF '.' $$14 name.    (15)
+	expr:  COMMAND_REF '$' $$13 name.    (14)
 
-	.  reduce 15 (src line 220)
+	.  reduce 14 (src line 243)
 
 
 state 133
-	expr:  COMMAND_REF '[' expr ']'.    (16)
+	expr:  COMMAND_REF '.' $$16 name.    (17)
 
-	.  reduce 16 (src line 250)
+	.  reduce 17 (src line 263)
 
 
 state 134
-	expr:  FLOW_REF '[' expr ']'.    (17)
+	expr:  COMMAND_REF '[' expr ']'.    (18)
 
-	.  reduce 17 (src line 274)
+	.  reduce 18 (src line 293)
 
 
 state 135
-	expr:  FLOW_REF '.' $$18 name.    (19)
+	expr:  FLOW_REF '[' expr ']'.    (19)
 
-	.  reduce 19 (src line 293)
+	.  reduce 19 (src line 317)
 
 
 state 136
-	expr:  FLOW_REF '$' $$20 name.    (21)
+	expr:  FLOW_REF '.' $$20 name.    (21)
 
-	.  reduce 21 (src line 326)
+	.  reduce 21 (src line 338)
 
 
 state 137
-	element_list:  element_list ','.element 
+	expr:  FLOW_REF '$' $$22 name.    (23)
 
-	COMMAND_REF  shift 20
-	FLOW_REF  shift 21
-	TUPLE_REF  shift 22
-	NAME  shift 19
-	.  error
+	.  reduce 23 (src line 371)
 
-	name  goto 125
-	element  goto 141
 
 state 138
-	set:  '{' $$58 element_list '}'.    (59)
+	map_s2s:  MAP_S2S_REF '[' expr ']'.    (8)
 
-	.  reduce 59 (src line 647)
+	.  reduce 8 (src line 174)
 
 
 state 139
-	element:  name ':'.value 
+	set:  '{' $$61.element_list '}' 
 
-	EXPAND_ENV  shift 48
-	UINT64  shift 43
-	STRING  shift 47
-	yy_TRUE  shift 45
-	yy_FALSE  shift 46
-	'['  shift 146
-	'{'  shift 51
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
 	.  error
 
-	string  goto 44
-	set  goto 144
-	array  goto 145
-	constant  goto 143
-	value  goto 142
+	name  goto 149
+	element  goto 148
+	element_list  goto 147
 
 state 140
+	stmt:  DEFINE COMMAND name '.' TUPLE_REF AS.set 
+
+	'{'  shift 120
+	.  error
+
+	set  goto 150
+
+state 141
+	name_list:  name_list ',' name.    (64)
+
+	.  reduce 64 (src line 731)
+
+
+state 142
+	stmt:  DEFINE COMMANDS '(' name_list ')' AS.set 
+
+	'{'  shift 120
+	.  error
+
+	set  goto 151
+
+state 143
+	stmt:  RUN COMMAND_REF '(' arg_list ')' WHEN.expr 
+
+	COMMAND_REF  shift 22
+	FLOW_REF  shift 24
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	NAME  shift 23
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	NOT  shift 25
+	EXISTS  shift 26
+	MAP_S2S_REF  shift 32
+	'('  shift 27
+	.  error
+
+	string  goto 29
+	constant  goto 20
+	expr  goto 152
+	map_s2s  goto 21
+
+state 144
 	expr:  expr.CAST NAME 
 	expr:  expr.CAST yy_STRING 
 	expr:  expr.yy_AND expr 
@@ -2129,124 +2275,332 @@ state 140
 	expr:  expr.yy_IS yy_NULL 
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
-	expr:  expr '?' expr ':' expr.    (42)
+	arg_list:  arg_list ',' expr.    (84)
 
-	yy_AND  shift 61
-	yy_OR  shift 62
-	CAST  shift 60
-	EQ  shift 65
-	NEQ  shift 66
-	GT  shift 68
-	GTE  shift 67
-	LT  shift 63
-	LTE  shift 64
-	MATCH  shift 69
-	NOMATCH  shift 70
-	CONCAT  shift 71
-	MOD  shift 72
-	MUL  shift 73
-	DIV  shift 74
-	ADD  shift 76
-	SUB  shift 75
-	yy_IS  shift 77
-	'?'  shift 78
-	.  reduce 42 (src line 504)
-
-
-state 141
-	element_list:  element_list ',' element.    (52)
-
-	.  reduce 52 (src line 594)
-
-
-state 142
-	element:  name ':' value.    (50)
-
-	.  reduce 50 (src line 574)
-
-
-state 143
-	value:  constant.    (47)
-
-	.  reduce 47 (src line 566)
-
-
-state 144
-	value:  set.    (48)
-
-	.  reduce 48 (src line 568)
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
+	.  reduce 84 (src line 984)
 
 
 state 145
-	value:  array.    (49)
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr.yy_OR expr 
+	expr:  expr.LT expr 
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr.NEQ expr 
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
+	expr:  expr '?' expr ':' expr.    (45)
 
-	.  reduce 49 (src line 570)
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
+	.  reduce 45 (src line 564)
 
 
 state 146
-	array:  '['.$$56 component_list ']' 
-	$$56: .    (56)
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr.yy_OR expr 
+	expr:  expr.LT expr 
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr.NEQ expr 
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
+	stmt:  PUT expr TO map_s2s WHEN expr.    (79)
 
-	.  reduce 56 (src line 632)
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
+	.  reduce 79 (src line 930)
 
-	$$56  goto 147
 
 state 147
-	array:  '[' $$56.component_list ']' 
-	component_list: .    (53)
+	element_list:  element_list.',' element 
+	set:  '{' $$61 element_list.'}' 
 
-	EXPAND_ENV  shift 48
-	STRING  shift 47
-	.  reduce 53 (src line 603)
+	','  shift 153
+	'}'  shift 154
+	.  error
 
-	string  goto 149
-	component_list  goto 148
 
 state 148
-	component_list:  component_list.',' string 
-	array:  '[' $$56 component_list.']' 
+	element_list:  element.    (54)
 
-	']'  shift 151
-	','  shift 150
-	.  error
+	.  reduce 54 (src line 651)
 
 
 state 149
-	component_list:  string.    (54)
+	element:  name.':' value 
 
-	.  reduce 54 (src line 608)
+	':'  shift 155
+	.  error
 
 
 state 150
-	component_list:  component_list ','.string 
+	stmt:  DEFINE COMMAND name '.' TUPLE_REF AS set.    (72)
 
-	EXPAND_ENV  shift 48
-	STRING  shift 47
-	.  error
+	.  reduce 72 (src line 836)
 
-	string  goto 152
 
 state 151
-	array:  '[' $$56 component_list ']'.    (57)
+	stmt:  DEFINE COMMANDS '(' name_list ')' AS set.    (70)
 
-	.  reduce 57 (src line 636)
+	.  reduce 70 (src line 819)
 
 
 state 152
-	component_list:  component_list ',' string.    (55)
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr.yy_OR expr 
+	expr:  expr.LT expr 
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr.NEQ expr 
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
+	stmt:  RUN COMMAND_REF '(' arg_list ')' WHEN expr.    (75)
 
-	.  reduce 55 (src line 619)
+	yy_AND  shift 49
+	yy_OR  shift 50
+	CAST  shift 48
+	EQ  shift 53
+	NEQ  shift 54
+	GT  shift 56
+	GTE  shift 55
+	LT  shift 51
+	LTE  shift 52
+	MATCH  shift 57
+	NOMATCH  shift 58
+	CONCAT  shift 59
+	MOD  shift 60
+	MUL  shift 61
+	DIV  shift 62
+	ADD  shift 64
+	SUB  shift 63
+	yy_IS  shift 65
+	'?'  shift 66
+	.  reduce 75 (src line 878)
 
 
-94 terminals, 22 nonterminals
-79 grammar rules, 153/16000 states
+state 153
+	element_list:  element_list ','.element 
+
+	COMMAND_REF  shift 38
+	FLOW_REF  shift 39
+	TUPLE_REF  shift 40
+	NAME  shift 37
+	.  error
+
+	name  goto 149
+	element  goto 156
+
+state 154
+	set:  '{' $$61 element_list '}'.    (62)
+
+	.  reduce 62 (src line 710)
+
+
+state 155
+	element:  name ':'.value 
+
+	EXPAND_ENV  shift 34
+	UINT64  shift 28
+	STRING  shift 33
+	yy_TRUE  shift 30
+	yy_FALSE  shift 31
+	'['  shift 161
+	'{'  shift 120
+	.  error
+
+	string  goto 29
+	set  goto 159
+	array  goto 160
+	constant  goto 158
+	value  goto 157
+
+state 156
+	element_list:  element_list ',' element.    (55)
+
+	.  reduce 55 (src line 657)
+
+
+state 157
+	element:  name ':' value.    (53)
+
+	.  reduce 53 (src line 637)
+
+
+state 158
+	value:  constant.    (50)
+
+	.  reduce 50 (src line 629)
+
+
+state 159
+	value:  set.    (51)
+
+	.  reduce 51 (src line 631)
+
+
+state 160
+	value:  array.    (52)
+
+	.  reduce 52 (src line 633)
+
+
+state 161
+	array:  '['.$$59 component_list ']' 
+	$$59: .    (59)
+
+	.  reduce 59 (src line 695)
+
+	$$59  goto 162
+
+state 162
+	array:  '[' $$59.component_list ']' 
+	component_list: .    (56)
+
+	EXPAND_ENV  shift 34
+	STRING  shift 33
+	.  reduce 56 (src line 666)
+
+	string  goto 164
+	component_list  goto 163
+
+state 163
+	component_list:  component_list.',' string 
+	array:  '[' $$59 component_list.']' 
+
+	']'  shift 166
+	','  shift 165
+	.  error
+
+
+state 164
+	component_list:  string.    (57)
+
+	.  reduce 57 (src line 671)
+
+
+state 165
+	component_list:  component_list ','.string 
+
+	EXPAND_ENV  shift 34
+	STRING  shift 33
+	.  error
+
+	string  goto 167
+
+state 166
+	array:  '[' $$59 component_list ']'.    (60)
+
+	.  reduce 60 (src line 699)
+
+
+state 167
+	component_list:  component_list ',' string.    (58)
+
+	.  reduce 58 (src line 682)
+
+
+107 terminals, 23 nonterminals
+85 grammar rules, 168/16000 states
 0 shift/reduce, 0 reduce/reduce conflicts reported
-71 working sets used
-memory: parser 122/240000
-90 extra closures
-640 shift entries, 1 exceptions
-66 goto entries
-50 entries saved by goto default
-Optimizer space used: output 315/240000
-315 table entries, 41 zero
-maximum spread: 94, maximum offset: 150
+72 working sets used
+memory: parser 192/240000
+97 extra closures
+796 shift entries, 1 exceptions
+73 goto entries
+83 entries saved by goto default
+Optimizer space used: output 440/240000
+440 table entries, 112 zero
+maximum spread: 107, maximum offset: 165

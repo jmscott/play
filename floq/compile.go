@@ -39,14 +39,16 @@ type compilation struct {
 
 	a2osxfo		map[*ast][]osx_chan		//  fanout osx records
 
-	//  fanout string values from <command>.<att>
+	//  fanout string values from various projections
 
 	a2strfo         map[*ast][]string_chan
 
-	flow2strfo		map[*command][]string_chan
+	cmd2strfo		map[*command][]string_chan
 
 	//  fanout targets of run command.
+
 	cmd2osxfo		map[*command][]osx_chan
+
 
 	//  number of operators running concurently in a single "flow"
 	op_count	uint16
@@ -68,7 +70,7 @@ func compile(root *ast) *flow {
 			a2osxfo:	make(map[*ast][]osx_chan),
 			a2strfo:        make(map[*ast][]string_chan),
 			cmd2osxfo:	make(map[*command][]osx_chan),
-			flow2strfo:	make(map[*command][]string_chan),
+			cmd2strfo:	make(map[*command][]string_chan),
 	}
 	cmp.compile(root)
 	return cmp.flo
@@ -143,7 +145,7 @@ func (cmp *compilation) compile(a *ast) {
 	a2osxfo := cmp.a2osxfo
 	a2strfo := cmp.a2strfo
 	cmd2osxfo := cmp.cmd2osxfo
-	flow2strfo := cmp.flow2strfo
+	cmd2strfo := cmp.cmd2strfo
 
 	//  compile from leaves to root
 
@@ -234,10 +236,8 @@ func (cmp *compilation) compile(a *ast) {
 
 		rc := cmd.sref_count + cmd.ref_count
 
-		//  Note: is rc==0 impossible?
-
 		if rc == 0 {
-			flo.osx_null(a2osx[a])
+			flo.osx_sink(a2osx[a])
 		} else {
 			//  map command to fanout 
 
@@ -256,14 +256,11 @@ func (cmp *compilation) compile(a *ast) {
 		fcmd := a.command_ref
 
 		a2str[a] = flo.osx_flow(fcmd)
-		rc := fcmd.ref_count
 
-		//  Note: no reference to flow.  test needs to be in pass2!
-		if rc == 0 {
-			die("what to do? no reference to flow: %s", fcmd)
-		}
-		a2strfo[a] = flo.string_fo(a2str[a], rc)
-		flow2strfo[fcmd] = a2strfo[a]
+		//  Note: pass2 insures ref_count > 0.  bugs be here!
+
+		a2strfo[a] = flo.string_fo(a2str[a], fcmd.ref_count)
+		cmd2strfo[fcmd] = a2strfo[a]
 	case PROJ_OSX_EXIT_CODE:
 		proj := a.proj_ref
 		cmd := proj.sysatt_ref.command_ref
@@ -378,14 +375,26 @@ func (cmp *compilation) compile(a *ast) {
 					a2str[a.right],
 					a2str[a.right.next],
 			)
+		case a.is_uint64():
+			a2ui64[a] = flo.cond3_uint64(
+					a2bool[a.left],
+					a2ui64[a.right],
+					a2ui64[a.right.next],
+			)
+		case a.is_bool():
+			a2bool[a] = flo.cond3_bool(
+					a2bool[a.left],
+					a2bool[a.right],
+					a2bool[a.right.next],
+			)
 		default:
-			_c("type not string/uint64/bool")
+			_c("type not string, uint64 or bool")
 		}
 
 	case PROJ_FLOW_TSV_N:
 		cmd := a.command_ref
 		proj := a.proj_ref
-		fo := flow2strfo[cmd]
+		fo := cmd2strfo[cmd]
 
 		a2str[a] = flo.proj_tsv_n(
 				fo[proj.call_order-1],
@@ -404,31 +413,47 @@ func (cmp *compilation) compile(a *ast) {
 	case PROJ_FLOW_SEQ:
 		cmd := a.command_ref
 		proj := a.proj_ref
-		fo := flow2strfo[cmd]
+		fo := cmd2strfo[cmd]
 		a2ui64[a] = flo.proj_flow_seq(fo[proj.call_order-1])
 	case PROJ_FLOW_TSV_ATT:
 		proj := a.proj_ref
-		fo := flow2strfo[proj.command_ref]
+		fo := cmd2strfo[proj.command_ref]
 		a2str[a] = flo.proj_flow_tsv_att(proj, fo[proj.call_order-1])
-	case FLOQ, STMT_LIST, DEFINE:
+
+	//  put <expr> to <name>[idx] [when <expr>]
+
+	case PUT:
+		sref := a.map_s2s_ref
+		val := a2str[a.left]
+		idx := a2str[a.left.next]
+		when := a2bool[a.left.next.next]
+
+		if when == nil {
+			flo.put_map_s2s(val, idx, sref)
+		} else {
+			flo.put_map_s2s_w(val, idx, when, sref)
+		}
+	case EXISTS:
+		s2s := a.left
+		sref := s2s.map_s2s_ref
+
+		a2bool[a] = flo.exists_map_s2s(a2str[s2s.left], sref)
+	case GET_MAP_S2S:
+		a2str[a] = flo.get_map_s2s(a2str[a.left.left], a.map_s2s_ref)
+	case FLOQ, STMT_LIST, DEFINE, MAP_S2S_REF:
 	default:
 		_c("can not compile ast")
 	}
 
 	switch a.yy_tok {
-	case FLOQ:
-	case FLOW:
-		if a.command_ref.ref_count > 0 {
-			flo.incr()
-		}
-	case yy_STRING, WHEN, STMT_LIST, DEFINE:
+	case FLOW, yy_STRING, WHEN, STMT_LIST, DEFINE, MAP_S2S_REF:
 		//  no goop generated
 	default:
 		flo.incr()
 	}
 
 	if floq_trace_compile {
-		trace("%s: op_count: %d", a, flo.op_count)
+		trace("%s: op_count=%d", a, flo.op_count)
 	}
 	cmp.compile(a.next)
 }
