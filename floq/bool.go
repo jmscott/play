@@ -373,7 +373,6 @@ func (a *ast) is_bool() bool {
 	       IS_NULL_BOOL, IS_NULL_UINT64,  IS_NULL_STRING,
 	     IS_NOT_NULL,
 	       IS_NOT_NULL_BOOL, IS_NOT_NULL_UINT64, IS_NOT_NULL_STRING,
-	     EXISTS,
 	     MATCH, NOMATCH:
 		return true
 	case CONDITIONAL:

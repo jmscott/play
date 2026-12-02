@@ -49,7 +49,6 @@ func init() {
 	uint64
 	command_ref	*command
 	tuple_ref	*tuple
-	map_s2s_ref	*map_s2s
 	sysatt		*sysatt
 }
 
@@ -57,16 +56,16 @@ func init() {
 %token	__MIN_YYTOK
 
 %token	FLOQ  FLOW  RUN  
-%token	GET  PUT  DELETE  IN  OUT  TO
 %token	ARGV  ARRAY
 %token	yy_SET
+%token	yy_SYNC
 %token	COMMAND  COMMANDS  COMMAND_LIST  COMMAND_REF  FLOW_REF
 %token	TUPLE  TUPLE_REF
 %token	DEFINE   AS
 %token	EXPAND_ENV
 %token	STMT_LIST
 %token	UINT64  STRING  NAME  NAME_LIST
-%token	yy_TRUE  yy_FALSE  yy_BOOL  yy_AND  yy_OR  NOT  EXISTS  yy_EMPTY
+%token	yy_TRUE  yy_FALSE  yy_BOOL  yy_AND  yy_OR  NOT  yy_EMPTY
 %token	yy_STRING  CAST
 %token	EQ  NEQ  GT  GTE  LT  LTE  MATCH  NOMATCH
 %token	CONCAT
@@ -75,7 +74,7 @@ func init() {
 %token	PROJ_OSX_STDOUT_TSV_N
 %token	PROJ_FLOW_TSV_ATT
 %token	MOD  MUL  DIV  ADD  SUB
-%token	MAP  MAP_S2S_REF  GET_MAP_S2S  PUT_MAP_S2S  EXISTS_MAP_S2S
+%token	MAP  MAP_S2S_REF 
 %token	PARSE_ERROR
 
 //  project system rusage variables of <commamd>$<var>
@@ -107,9 +106,7 @@ func init() {
 %type	<ast>		constant  expr
 %type	<ast>		stmt  stmt_list
 %type	<ast>		value
-%type	<ast>		map_s2s
 %type	<command_ref>	COMMAND_REF  FLOW_REF
-%type	<map_s2s_ref>	MAP_S2S_REF  
 %type	<tuple_ref>	TUPLE_REF
 
 %right			'?'  ':'
@@ -171,45 +168,8 @@ constant:
 	  }
 	;
 
-map_s2s:
-	  MAP_S2S_REF  '['  expr  ']'
-	  {
-		lex := yylex.(*yyLexState)
-
-		sref := $1
-		idx := $3
-
-		if idx.is_string() == false {
-			lex.error("map: %s: [index] not string", sref)
-			return 0
-		}
-
-		a := lex.ast(MAP_S2S_REF, idx)
-		a.name = sref.name
-		a.map_s2s_ref = sref
-
-		$$ = a
-	  }
-	;
 expr:
 	  constant
-	|
-	  map_s2s
-	  {
-	  	lex := yylex.(*yyLexState)
-
-	  	s2s := $1
-		sref := s2s.map_s2s_ref
-
-		a := lex.ast(GET_MAP_S2S, s2s)
-
-		a.map_s2s_ref = sref
-		a.name = sref.name
-		sref.ref_count++
-		a.order = uint32(sref.ref_count)
-
-		$$ = a
-	  }
 	|
 	  expr  CAST  NAME  %prec CAST
 	  {
@@ -526,20 +486,6 @@ expr:
 		}
 	  }
 	|
-	  EXISTS  map_s2s  %prec EXISTS
-	  {
-	  	lex := yylex.(*yyLexState)
-
-		s2s := $2
-
-		a := lex.new_uni_op(EXISTS, s2s)
-		if a == nil {
-			return 0
-		}
-
-		$$ = a
-	  }
-	|
 	  expr  yy_IS  yy_NULL  %prec yy_IS
 	  {
 	  	$$ = yylex.(*yyLexState).new_uni_op(IS_NULL, $1)
@@ -781,25 +727,6 @@ stmt:
 		$$ = define
 	  }
 	|
-	  DEFINE  MAP  name
-	  {
-	  	lex := yylex.(*yyLexState)
-
-		amap := lex.ast(MAP, lex.ast(yy_STRING), lex.ast(yy_STRING))
-		amap.name = $3
-
-		define := lex.ast(DEFINE, amap)
-		define.name = $3
-
-		s2s := &map_s2s{
-			name:	amap.name,
-			s2s:	make(map[string]string),
-		}
-		lex.name2s2s_map[amap.name] = s2s
-
-	  	$$ = define
-	  }
-	|
 	  DEFINE  COMMAND  name  AS  set
 	  {
 	  	lex := yylex.(*yyLexState)
@@ -906,57 +833,6 @@ stmt:
 		}
 		$$ = flow
 	  }
-	|
-	  PUT  expr  TO  map_s2s
-	  {
-	  	lex := yylex.(*yyLexState)
-
-		val := $2
-		s2s := $4
-
-		if val.is_string() == false {
-			lex.line_no = val.line_no
-			lex.error("put: map: %s: to value not string", val)
-			return 0
-		}
-
-		put := lex.ast(PUT)
-		put.map_s2s_ref = s2s.map_s2s_ref
-		put.push_left(val)
-		put.push_left(s2s.left)
-
-		$$ = put
-	  }
-	|
-	  PUT  expr  TO  map_s2s  WHEN  expr
-	  {
-	  	lex := yylex.(*yyLexState)
-
-		val := $2
-		s2s := $4
-		sref := s2s.map_s2s_ref
-		when := $6
-
-		if val.is_string() == false {
-			lex.line_no = val.line_no
-			lex.error("put: map: %s: to clause not string", sref)
-			return 0
-		}
-
-		if when.is_bool() == false {
-			lex.line_no = when.line_no
-			lex.error("put: map: %s: when clause not bool", sref)
-			return 0
-		}
-
-		put := lex.ast(PUT)
-		put.map_s2s_ref = sref
-		put.push_left(val)
-		put.push_left(s2s.left)
-		put.push_left(when)
-
-		$$ = put
-	  }
 	;
 
 stmt_list:
@@ -996,24 +872,18 @@ var keyword = map[string]int{
 	"command":		COMMAND,
 	"commands":		COMMANDS,
 	"define":		DEFINE,
-	"delete":		DELETE,
-	"exists":		EXISTS,
 	"ExpandEnv":		EXPAND_ENV,
 	"false":		yy_FALSE,
 	"flow":			FLOW,
-	"get":			GET,
-	"in":			IN,
 	"is":			yy_IS,
 	"map":			MAP,
+	"sync":			yy_SYNC,
 	"not":			NOT,
 	"null":			yy_NULL,
 	"or":			yy_OR,
-	"out":			OUT,
-	"put":			PUT,
 	"run":			RUN,
 	"set":			yy_SET,
 	"string":		yy_STRING,
-	"to":			TO,
 	"true":			yy_TRUE,
 	"tuple":		TUPLE,
 	"when":			WHEN,
@@ -1035,12 +905,10 @@ type yyLexState struct {
 	name2ast		map[string]*ast
 	name2cmd		map[string]*command
 	name2tuple		map[string]*tuple
-	name2s2s_map		map[string]*map_s2s
 	set_stack		[]*set
 
 	command_ref		*command
 	tuple_ref		*tuple
-	map_s2s_ref		*map_s2s
 	name_is_name		bool
 
 	//  map "run <command>(..." ast nodes
@@ -1413,14 +1281,6 @@ func (lex *yyLexState) scan_word(
 		return TUPLE_REF, nil
 	}
 
-	//  MAP [string[]string reference?
-
-	if lex.name2s2s_map[w] != nil  {
-		lex.map_s2s_ref = lex.name2s2s_map[w]
-		yylval.map_s2s_ref = lex.map_s2s_ref
-		return MAP_S2S_REF, nil
-	}
-
 	//  AST NODE ?
 
 	if lex.name_is_name == false && lex.name2ast[w] != nil {
@@ -1548,7 +1408,7 @@ func (lex *yyLexState) new_uni_op(tok int, expr *ast) (a *ast) {
 		if expr.is_bool() == false {
 			return e("expression not bool")
 		}
-	case IS_NULL, IS_NOT_NULL, EXISTS:
+	case IS_NULL, IS_NOT_NULL:
 	default:
 		die("new_uni_op: yy token: %s", yy_name(tok))
 	}
@@ -1754,7 +1614,6 @@ func parse(in io.RuneReader) (*ast, error) {
 		name2ast:	make(map[string]*ast),
 		name2cmd:	make(map[string]*command),
 		name2tuple:	make(map[string]*tuple),
-		name2s2s_map:	make(map[string]*map_s2s),
 		ast_root:	&ast{
 					yy_tok:		FLOQ,
 					line_no:	1,

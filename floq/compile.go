@@ -420,33 +420,13 @@ func (cmp *compilation) compile(a *ast) {
 		fo := cmd2strfo[proj.command_ref]
 		a2str[a] = flo.proj_flow_tsv_att(proj, fo[proj.call_order-1])
 
-	//  put <expr> to <name>[idx] [when <expr>]
-
-	case PUT:
-		sref := a.map_s2s_ref
-		val := a2str[a.left]
-		idx := a2str[a.left.next]
-		when := a2bool[a.left.next.next]
-
-		if when == nil {
-			flo.put_map_s2s(val, idx, sref)
-		} else {
-			flo.put_map_s2s_w(val, idx, when, sref)
-		}
-	case EXISTS:
-		s2s := a.left
-		sref := s2s.map_s2s_ref
-
-		a2bool[a] = flo.exists_map_s2s(a2str[s2s.left], sref)
-	case GET_MAP_S2S:
-		a2str[a] = flo.get_map_s2s(a2str[a.left.left], a.map_s2s_ref)
-	case FLOQ, STMT_LIST, DEFINE, MAP_S2S_REF:
+	case FLOQ, STMT_LIST, DEFINE:
 	default:
 		_c("can not compile ast")
 	}
 
 	switch a.yy_tok {
-	case FLOW, yy_STRING, WHEN, STMT_LIST, DEFINE, MAP_S2S_REF:
+	case FLOW, yy_STRING, WHEN, STMT_LIST, DEFINE:
 		//  no goop generated
 	default:
 		flo.incr()

@@ -54,7 +54,6 @@ type ast struct {
 	proj_ref	*projection
 	tuple_ref	*tuple
 	command_ref	*command
-	map_s2s_ref	*map_s2s
 	att_ref		*attribute
 	uint64
 	string
