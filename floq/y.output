@@ -2238,7 +2238,7 @@ state 152
 	.  reduce 55 (src line 628)
 
 
-99 terminals, 22 nonterminals
+98 terminals, 22 nonterminals
 79 grammar rules, 153/16000 states
 0 shift/reduce, 0 reduce/reduce conflicts reported
 71 working sets used
@@ -2247,6 +2247,6 @@ memory: parser 122/240000
 640 shift entries, 1 exceptions
 66 goto entries
 50 entries saved by goto default
-Optimizer space used: output 328/240000
-328 table entries, 54 zero
-maximum spread: 99, maximum offset: 150
+Optimizer space used: output 324/240000
+324 table entries, 50 zero
+maximum spread: 98, maximum offset: 150

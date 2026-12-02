@@ -74,7 +74,7 @@ func init() {
 %token	PROJ_OSX_STDOUT_TSV_N
 %token	PROJ_FLOW_TSV_ATT
 %token	MOD  MUL  DIV  ADD  SUB
-%token	MAP  MAP_S2S_REF 
+%token	MAP
 %token	PARSE_ERROR
 
 //  project system rusage variables of <commamd>$<var>
