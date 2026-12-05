@@ -16,6 +16,8 @@
 #
 #		apt install golang-golang-x-tools
 #  Note:
+#	Move various options for GOEXE to ../local.mk!
+#
 #	Need to eliminate redundant create of dir such as /bin, /sbin.
 #
 #	Consider always compiling in pprof.
@@ -38,6 +40,12 @@ GOSRCs := $(shell  (. ./$(MKMK) && echo $$GOSRCs))
 export GO111MODULE := off
 
 #
+#  Enable for true line numbers in parser.go, instead of line numbers relative
+#  to parser.y, which can be in inaccurate.
+#  
+#GOYACC_NO_LINE=-l
+
+#
 #  To enable race detection, uncomment GO_BUILD_RACE
 #
 #GO_BUILD_RACE=-race
@@ -48,7 +56,7 @@ export GO111MODULE := off
 #	-B	disable bounds checking
 #	-l	disable inlining
 #	-N	disable optimizations
-#  
+#
 #GCFLAGS=-gcflags "-N -l"
 #GCFLAGS=-gcflags "-l"
 
@@ -58,7 +66,7 @@ clean:
 	rm --force $(COMPILEs) floq y.output
 
 parser.go: parser.y
-	$(GOYACC) -o parser.go parser.y
+	$(GOYACC) $(GOYACC_NO_LINE) -o parser.go parser.y
 	$(GOEXE) fmt parser.go
 
 floq: $(GOSRCs)
