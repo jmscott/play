@@ -55,10 +55,11 @@ type ast struct {
 	tuple_ref	*tuple
 	command_ref	*command
 	att_ref		*attribute
+	smap_ref	*sync_map
 	uint64
 	string
 	bool
-	set_ref		*set
+	set_ref		*jset
 	array_ref	[]string
 }
 
@@ -242,21 +243,21 @@ func (a *ast) dump() string {
 	return what
 }
 
-//  convert an abstract syntax tree to a set defined in set.go
+//  convert an abstract syntax tree to a jset defined in jset.go
 
-func (aset *ast) parse_set() (*set, error) {
+func (aset *ast) parse_set() (*jset, error) {
 
-	_e := func(format string, args...interface{}) (*set, error) {
+	_e := func(format string, args...interface{}) (*jset, error) {
 		return nil, fmt.Errorf("frisk_set: " + format, args...)
 	}
 
 	if aset.yy_tok != yy_SET {
-		return _e("root not a set: %s", yy_name(aset.yy_tok))
+		return _e("root not a jset: %s", yy_name(aset.yy_tok))
 	}
 
 	//  find duplicate elements starting at left branch
 
-	set := new_set()
+	jset := new_set()
 	for ele := aset.left;  ele != nil;  ele = ele.next {
 		switch ele.yy_tok {
 		case yy_TRUE, yy_FALSE:
@@ -267,11 +268,11 @@ func (aset *ast) parse_set() (*set, error) {
 				return nil, err
 			}
 		default:
-			aset.corrupt("impossible set element: %s", ele)
+			aset.corrupt("impossible jset element: %s", ele)
 		}
 	}
 	 
-	return set, nil
+	return jset, nil
 }
 
 //  recursively print arbitrary ast nodes and descendents,
@@ -427,12 +428,12 @@ func (parent *ast) push_lr(lr **ast, kid *ast) {
 
 //  find a named STRING element in an ast SET
 
-func (set *ast) string_element(name string) string { 
-	if set.yy_tok != yy_SET {
-		set.corrupt("ast: expected SET, got %s", set)
+func (jset *ast) string_element(name string) string { 
+	if jset.yy_tok != yy_SET {
+		jset.corrupt("ast: expected SET, got %s", jset)
 	}
 
-	for kid := set.left;  kid != nil;  kid = kid.next {
+	for kid := jset.left;  kid != nil;  kid = kid.next {
 		if kid.name != name {
 			continue
 		}
@@ -445,15 +446,15 @@ func (set *ast) string_element(name string) string {
 
 //  get a named []string from ARRAY element in a SET
 
-func (set *ast) array_string_element(name string) []string { 
+func (jset *ast) array_string_element(name string) []string { 
 
-	if set.yy_tok != yy_SET {
-		set.corrupt("expected SET, got %s", set)
+	if jset.yy_tok != yy_SET {
+		jset.corrupt("expected SET, got %s", jset)
 	}
 
 	var kid *ast
 
-	for kid = set.left;  kid != nil;  kid = kid.next {
+	for kid = jset.left;  kid != nil;  kid = kid.next {
 		if kid.name == name && kid.yy_tok == ARRAY {
 			break
 		}

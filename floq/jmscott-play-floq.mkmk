@@ -75,11 +75,11 @@ GOSRCs="
 	compile.go
 	flow.go
 	help.go
+	jset.go
 	parser.go
 	pass2.go
 	regexp.go
 	server.go
-	set.go
 	string.go
 	sync.go
 	sysatt.go
