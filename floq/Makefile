@@ -81,8 +81,6 @@ floq-execv: floq-execv.c
 		-L $(JMSCOTT_ROOT)/lib					\
 		-ljmscott
 
-tar:
-	make-make tar $(MKMK)
 frisk:
 	make-make tar $(MKMK)
 	@rm --force --verbose play-floq-20*.tar.bz2
