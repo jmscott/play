@@ -8,7 +8,5 @@ func server(root *ast) {
 		close(flo.compiling)
 	}
 
-	//  wait forever, such is the burden of a server
-
-	<- make(chan interface{})
+	select{}
 }

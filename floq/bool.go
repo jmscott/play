@@ -363,18 +363,20 @@ func (flo *flow) not(in bool_chan) (out bool_chan) {
 
 func (a *ast) is_bool() bool {
 	switch a.yy_tok {
-	case yy_AND, yy_OR,
-	     yy_TRUE, yy_FALSE,
-	     EQ, NEQ,
-	     GT, GTE,
-	     LT, LTE,
-	     NOT,
-	     IS_NULL,
-	       IS_NULL_BOOL, IS_NULL_UINT64,  IS_NULL_STRING,
-	     IS_NOT_NULL,
-	       IS_NOT_NULL_BOOL, IS_NOT_NULL_UINT64, IS_NOT_NULL_STRING,
-	     MATCH, NOMATCH:
-		return true
+	case
+		SYNC_MAP_LOS_LOADED,
+		yy_AND, yy_OR,
+		yy_TRUE, yy_FALSE,
+		EQ, NEQ,
+		GT, GTE,
+		LT, LTE,
+		NOT,
+		IS_NULL, IS_NULL_BOOL, IS_NULL_UINT64,
+		IS_NULL_STRING, IS_NOT_NULL,
+		IS_NOT_NULL_BOOL, IS_NOT_NULL_UINT64,
+		IS_NOT_NULL_STRING,
+		MATCH, NOMATCH:
+			return true
 	case CONDITIONAL:
 		return a.right.next.is_bool()
 	}

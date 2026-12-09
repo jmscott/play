@@ -50,15 +50,15 @@ func init() {
 	command_ref	*command
 	tuple_ref	*tuple
 	sysatt		*sysatt
+	smap_ref	*sync_map
 }
 
 //  lowest numbered yytoken.  must be first in list.
 %token	__MIN_YYTOK
-
 %token	FLOQ  FLOW  RUN  
 %token	ARGV  ARRAY
 %token	yy_SET
-%token	yy_SYNC
+%token	SYNC  SYNC_MAP_LOS_LOADED  TO
 %token	COMMAND  COMMANDS  COMMAND_LIST  COMMAND_REF  FLOW_REF
 %token	TUPLE  TUPLE_REF
 %token	DEFINE   AS
@@ -74,7 +74,7 @@ func init() {
 %token	PROJ_OSX_STDOUT_TSV_N
 %token	PROJ_FLOW_TSV_ATT
 %token	MOD  MUL  DIV  ADD  SUB
-%token	MAP
+%token	MAP  SMAP_REF
 %token	PARSE_ERROR
 
 //  project system rusage variables of <commamd>$<var>
@@ -98,16 +98,18 @@ func init() {
 %type	<uint64>	UINT64		
 %type	<string>	STRING  NAME  name
 %type	<ast>		NAME_LIST  name_list
+%type	<ast>		sync_map_loaded
 %type	<ast>		string
 %type	<ast>		flow
 %type	<ast>		arg_list
-%type	<ast>		set  element  element_list
+%type	<ast>		jset  element  element_list
 %type	<ast>		array  component_list
 %type	<ast>		constant  expr
 %type	<ast>		stmt  stmt_list
 %type	<ast>		value
 %type	<command_ref>	COMMAND_REF  FLOW_REF
 %type	<tuple_ref>	TUPLE_REF
+%type	<smap_ref>	SMAP_REF
 
 %right			'?'  ':'
 %left			yy_OR  yy_AND
@@ -175,7 +177,7 @@ expr:
 	  {
 	  	lex := yylex.(*yyLexState)
 
-		//  Note: not clear why $3 not set to parsed name?!
+		//  Note: not clear why $3 not jset to parsed name?!
 
 		if lex.name == "text" {
 			lex.error("cast as \"string\", not \"text")
@@ -347,6 +349,8 @@ expr:
 
 		$$ = a
 	  }
+	|
+	  sync_map_loaded
 	|
 	  expr  yy_AND  expr
 	  {
@@ -575,7 +579,7 @@ name:
 value:
 	  constant
 	|
-	  set
+	  jset
 	|
 	  array
 	;
@@ -648,7 +652,7 @@ array:
 	  }
 	;
 
-set:
+jset:
 	  '{' {
 
 	  	yylex.(*yyLexState).push_set()
@@ -691,7 +695,7 @@ name_list:
 	;
 
 stmt:
-	  DEFINE  yy_SET  name  AS set
+	  DEFINE  yy_SET  name  AS jset
 	  {
 		lex := yylex.(*yyLexState)
 
@@ -701,20 +705,20 @@ stmt:
 	  	$$ = define
 	  }
 	|
-	  DEFINE  TUPLE  name  AS  set
+	  DEFINE  TUPLE  name  AS  jset
 	  {
 	  	var err error
 
 	  	lex := yylex.(*yyLexState)
 
 		name := $3
-		set := $5
+		jset := $5
 
-	  	define := lex.ast(DEFINE, lex.ast(TUPLE), set)
+	  	define := lex.ast(DEFINE, lex.ast(TUPLE), jset)
 
 		tup := define.left
 		tup.name = name
-		tup.tuple_ref, err = (*tuple)(nil).new(name, set)
+		tup.tuple_ref, err = (*tuple)(nil).new(name, jset)
 		if err != nil {
 			lex.error("tuple %s: %s", name, err)
 			return 0
@@ -727,7 +731,7 @@ stmt:
 		$$ = define
 	  }
 	|
-	  DEFINE  COMMAND  name  AS  set
+	  DEFINE  COMMAND  name  AS  jset
 	  {
 	  	lex := yylex.(*yyLexState)
 
@@ -744,7 +748,7 @@ stmt:
 		return 0
 	  }
 	|
-	  DEFINE  COMMANDS  '('  name_list  ')'  AS  set
+	  DEFINE  COMMANDS  '('  name_list  ')'  AS  jset
 	  {
 	  	lex := yylex.(*yyLexState)
 
@@ -761,21 +765,21 @@ stmt:
 		return 0
 	  }
 	|
-	  DEFINE  COMMAND  name  '.'  TUPLE_REF  AS  set
+	  DEFINE  COMMAND  name  '.'  TUPLE_REF  AS  jset
 	  {
 	  	lex := yylex.(*yyLexState)
 		name := $3
-		set := $7
+		jset := $7
 
-	  	define := lex.ast(DEFINE, lex.ast(COMMAND), set)
+	  	define := lex.ast(DEFINE, lex.ast(COMMAND), jset)
 
 		cmd := define.left
 		cmd.name = name
 		cmd.command_ref = &command{
 					name: name,
-					path: set.string_element("path"),
-					args: set.array_string_element("args"),
-					env: set.array_string_element("env"),
+					path: jset.string_element("path"),
+					args: jset.array_string_element("args"),
+					env: jset.array_string_element("env"),
 					tuple_ref: $<tuple_ref>5,
 				}
 		cr := cmd.command_ref
@@ -833,6 +837,42 @@ stmt:
 		}
 		$$ = flow
 	  }
+	|
+	  DEFINE  SYNC  MAP  name  TO  yy_STRING
+	  {
+	  	lex := yylex.(*yyLexState)
+		name := $4
+
+		syn := lex.ast(SYNC)
+		syn.name = name
+		lex.name2smap[name] = &sync_map{
+					name: name,
+					yy_type: yy_STRING,
+				}
+
+		define := lex.ast(DEFINE, syn)
+		define.name = name
+
+		mp := lex.ast(MAP)
+		mp.name = name
+		syn.push_left(mp)
+		mp.push_left(lex.ast(yy_STRING))
+
+	  	$$ = define
+	  }
+	;
+
+sync_map_loaded:
+	  SMAP_REF  '$'  name  '('  expr  ')'  '.'  name
+	  {
+		lex := yylex.(*yyLexState)
+
+		a := lex.sync_map_los_loaded($1, $3, $5, $8)
+		if a == nil {
+			return 0
+		}
+		$$ = a
+	  }
 	;
 
 stmt_list:
@@ -877,13 +917,14 @@ var keyword = map[string]int{
 	"flow":			FLOW,
 	"is":			yy_IS,
 	"map":			MAP,
-	"sync":			yy_SYNC,
 	"not":			NOT,
 	"null":			yy_NULL,
 	"or":			yy_OR,
 	"run":			RUN,
 	"set":			yy_SET,
 	"string":		yy_STRING,
+	"sync":			SYNC,
+	"to":			TO,
 	"true":			yy_TRUE,
 	"tuple":		TUPLE,
 	"when":			WHEN,
@@ -905,10 +946,12 @@ type yyLexState struct {
 	name2ast		map[string]*ast
 	name2cmd		map[string]*command
 	name2tuple		map[string]*tuple
-	set_stack		[]*set
+	name2smap		map[string]*sync_map
+	jset_stack		[]*jset
 
 	command_ref		*command
 	tuple_ref		*tuple
+	smap_ref		*sync_map
 	name_is_name		bool
 
 	//  map "run <command>(..." ast nodes
@@ -1266,19 +1309,28 @@ func (lex *yyLexState) scan_word(
 		return FLOW_REF, nil
 	}
 
-	//  COMMAND_REF?
+	//  COMMAND REFERENCE IN "define tuple ..."?
+
 	if lex.name2cmd[w] != nil {
 		lex.command_ref = lex.name2cmd[w]
 		yylval.command_ref = lex.command_ref
 		return COMMAND_REF, nil
 	}
 
-	//  TUPLE REFERENCE IN "define command ..." ?
+	//  TUPLE REFERENCE IN "define command ..."
 
 	if lex.name2tuple[w] != nil {
 		lex.tuple_ref = lex.name2tuple[w]
 		yylval.tuple_ref = lex.tuple_ref
 		return TUPLE_REF, nil
+	}
+
+	//  SYNC MAP REFEREBCE IN "define sync map"
+
+	if lex.name2smap[w] != nil {
+		lex.smap_ref = lex.name2smap[w]
+		yylval.smap_ref = lex.smap_ref
+		return SMAP_REF, nil
 	}
 
 	//  AST NODE ?
@@ -1614,6 +1666,7 @@ func parse(in io.RuneReader) (*ast, error) {
 		name2ast:	make(map[string]*ast),
 		name2cmd:	make(map[string]*command),
 		name2tuple:	make(map[string]*tuple),
+		name2smap:	make(map[string]*sync_map),
 		ast_root:	&ast{
 					yy_tok:		FLOQ,
 					line_no:	1,
@@ -1724,8 +1777,8 @@ func (lex *yyLexState) project_osx_sys(name string, cmd *command) (*ast) {
 
 func (lex *yyLexState) parse_set(a *ast) bool {
 
-	if set, err := a.parse_set();  err == nil {
-		a.set_ref = set
+	if jset, err := a.parse_set();  err == nil {
+		a.set_ref = jset
 	} else {
 		format := fmt.Sprintf(
 				"parse_set(%s) failed: %%s",
@@ -1739,26 +1792,26 @@ func (lex *yyLexState) parse_set(a *ast) bool {
 
 func (lex *yyLexState) push_set() {
 
-	lex.set_stack = append(lex.set_stack, new_set())
+	lex.jset_stack = append(lex.jset_stack, new_set())
 }
 
 func (lex *yyLexState) pop_set() {
-	lex.set_stack = lex.set_stack[:len(lex.set_stack)]
+	lex.jset_stack = lex.jset_stack[:len(lex.jset_stack)]
 }
 
-func (lex *yyLexState) set() *set {
-	slen := len(lex.set_stack) - 1
+func (lex *yyLexState) jset() *jset {
+	slen := len(lex.jset_stack) - 1
 
 	//  cheap sanity test
 	if slen < 0 {
-		panic("negative set stack")
+		panic("negative jset stack")
 	}
-	return lex.set_stack[slen]
+	return lex.jset_stack[slen]
 }
 
 func (lex *yyLexState) add_name_element(name string, ele *ast) (err error) {
 
-	s := lex.set()
+	s := lex.jset()
 
 	switch ele.yy_tok {
 	case yy_TRUE:
@@ -1782,23 +1835,23 @@ func (lex *yyLexState) add_name_element(name string, ele *ast) (err error) {
 	return err
 }
 
-func (lex *yyLexState) define_command(name string, set *ast) (cmd *ast) {
+func (lex *yyLexState) define_command(name string, jset *ast) (cmd *ast) {
 
 	//  Note: ought to be in pass2
-	if set.string_element("path") == "" {
-		lex.error("set has empty or no \"path\" element")
+	if jset.string_element("path") == "" {
+		lex.error("jset has empty or no \"path\" element")
 		return nil
 	}
 
-	define := lex.ast(DEFINE, lex.ast(COMMAND), set)
+	define := lex.ast(DEFINE, lex.ast(COMMAND), jset)
 
 	cmd = define.left
 	cmd.name = name
 	cmd.command_ref = &command{
 				name: name,
-				path: set.string_element("path"),
-				args: set.array_string_element("args"),
-				env: set.array_string_element("env"),
+				path: jset.string_element("path"),
+				args: jset.array_string_element("args"),
+				env: jset.array_string_element("env"),
 			}
 	cf := cmd.command_ref
 	lex.name2cmd[name] = cf
@@ -1807,21 +1860,21 @@ func (lex *yyLexState) define_command(name string, set *ast) (cmd *ast) {
 	return define
 }
 
-func (lex *yyLexState) define_commands(name_list, set *ast) *ast {
+func (lex *yyLexState) define_commands(name_list, jset *ast) *ast {
 
 	//  Note:  move to pass2!
 
-	if set.string_element("path") == "" {
+	if jset.string_element("path") == "" {
 		lex.error(
 			"define commands: " +
-			"set has empty or no \"path\" element",
+			"jset has empty or no \"path\" element",
 		)
 		return nil
 	}
 
 	define := lex.ast(DEFINE)
-	set.parent = define
-	define.right = set
+	jset.parent = define
+	define.right = jset
 
 	name_list.yy_tok = COMMANDS
 	for an := name_list.left;  an != nil;  an = an.next {
@@ -1830,9 +1883,9 @@ func (lex *yyLexState) define_commands(name_list, set *ast) *ast {
 		an.yy_tok = COMMAND
 		an.command_ref = &command{
 					name: name,
-					path: set.string_element("path"),
-					args: set.array_string_element("args"),
-					env: set.array_string_element("env"),
+					path: jset.string_element("path"),
+					args: jset.array_string_element("args"),
+					env: jset.array_string_element("env"),
 				}
 		cf := an.command_ref
 		lex.name2cmd[name] = cf
@@ -1841,6 +1894,35 @@ func (lex *yyLexState) define_commands(name_list, set *ast) *ast {
 	name_list.yy_tok = COMMANDS
 	define.left = name_list
 	name_list.parent = define
-	set.parent = define
+	jset.parent = define
 	return define
+}
+
+func (lex *yyLexState) sync_map_los_loaded(
+	smap *sync_map,
+	sys_att string,
+	expr *ast,
+	att string,
+  ) (a *ast) {
+
+	if sys_att != "LoadOrStore" {
+		lex.error("sync map: %s: unknown $att: %s", smap, sys_att)
+		return nil
+	}
+	if att != "loaded" {
+		lex.error("sync map: %s: unknown att: %s", smap, att)
+		return nil
+	}
+	a = &ast{
+		yy_tok:		SYNC_MAP_LOS_LOADED,
+		name:		smap.name,
+		line_no:        lex.line_no,
+		smap_ref:	&sync_map{
+					name:		smap.name,
+					yy_type:	yy_STRING,
+				},
+	}
+	a.push_left(expr)
+
+	return a
 }

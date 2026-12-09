@@ -412,14 +412,22 @@ func (parent *ast) push_lr(lr **ast, kid *ast) {
 
 	var k *ast
 
+	if parent == kid {
+		kid.corrupt("parent==kid")
+	}
 	kid.parent = parent
+
 	if *lr == nil {
 		*lr = kid
 		kid.order = 1
 		parent.count = 1
 		return
 	}
-	for k = *lr;  k.next != nil;  k = k.next {}
+	for k = *lr;  k.next != nil;  k = k.next {
+		if k == k.next {
+			k.corrupt("k==k.next")
+		}
+	}
 	k.next = kid
 	kid.order = k.order + 1
 	parent.count++

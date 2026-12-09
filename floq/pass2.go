@@ -51,22 +51,26 @@ func (p2 *pass2) plumb(a *ast) {
 			return
 		}
 		
-		//  simple sanity tests
+		_c := func(format string, args...interface{}) {
+			format += ": " + what
+			kid.corrupt(format, args...)
+		}
+
+		//  cheap sanity tests
 
 		if kid.parent == nil {
-			kid.corrupt("parent is nil")
+			_c("parent is nil")
+		}
+		if kid.prev == kid {
+			_c("kid.prev==kid")
+		}
+		if kid.next == kid {
+			_c("kid.next==kid")
 		}
 		if kid.prev != nil {
-			kid.corrupt("%s: prev %s not nil", what, kid.prev)
+			_c("kid.prev!=nil: %s", kid.prev)
 		}
-		if kid.parent != a {
-			kid.corrupt(
-				"%s: parent %s not %s",
-				what,
-				kid.parent,
-				a,
-			)
-		}
+
 		p2.plumb(kid)
 	}
 
