@@ -190,7 +190,8 @@ func (flo *flow) osx_run_w(cmd *command, when bool_chan) (out osx_chan) {
 
 		for {
 			bv := <- when
-			if bv.bool {
+
+			if bv.is_null == false && bv.bool == true {
 				flo.osx_run(cmd, nil, out)
 			} else {
 				out <- null_osx
@@ -210,7 +211,6 @@ func (flo *flow) osx_run_aw(
 	args argv_chan,
 	when bool_chan,
 ) (out osx_chan) {
-
 
 	out = make(osx_chan)
 
@@ -255,9 +255,8 @@ func (flo *flow) osx_run_aw(
 			}
 
 			//  "when" clause is true, so run command.
-			//  osx_run send value
 
-			if bv.bool == true {
+			if bv.is_null == false && bv.bool == true {
 				flo.osx_run(cmd, av.argv, out)
 			} else {
 				out <- null_osx
@@ -272,6 +271,8 @@ func (flo *flow) osx_run_aw(
 
 //  Read strings from multiple input channels to assemble an []string
 //  argv to pass to exec via ("run <command>(argv)".
+//
+//  argv[] is never null, but may contain null elements.
 
 func (flo *flow) argv(in_args []string_chan) (out argv_chan) {
 
