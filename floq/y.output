@@ -500,7 +500,7 @@ state 50
 
 
 state 51
-	sync_map_loaded:  SMAP_REF.'$' name '(' expr ')' '.' name 
+	sync_map_loaded:  SMAP_REF.'$' name '(' expr ',' expr ')' '.' name 
 
 	'$'  shift 94
 	.  error
@@ -1153,7 +1153,7 @@ state 93
 
 
 state 94
-	sync_map_loaded:  SMAP_REF '$'.name '(' expr ')' '.' name 
+	sync_map_loaded:  SMAP_REF '$'.name '(' expr ',' expr ')' '.' name 
 
 	COMMAND_REF  shift 21
 	FLOW_REF  shift 22
@@ -2043,7 +2043,7 @@ state 130
 
 
 state 131
-	sync_map_loaded:  SMAP_REF '$' name.'(' expr ')' '.' name 
+	sync_map_loaded:  SMAP_REF '$' name.'(' expr ',' expr ')' '.' name 
 
 	'('  shift 146
 	.  error
@@ -2193,7 +2193,7 @@ state 145
 
 
 state 146
-	sync_map_loaded:  SMAP_REF '$' name '('.expr ')' '.' name 
+	sync_map_loaded:  SMAP_REF '$' name '('.expr ',' expr ')' '.' name 
 
 	COMMAND_REF  shift 41
 	FLOW_REF  shift 43
@@ -2317,7 +2317,7 @@ state 151
 	expr:  expr.yy_IS yy_NULL 
 	expr:  expr.yy_IS NOT yy_NULL 
 	expr:  expr.'?' expr ':' expr 
-	sync_map_loaded:  SMAP_REF '$' name '(' expr.')' '.' name 
+	sync_map_loaded:  SMAP_REF '$' name '(' expr.',' expr ')' '.' name 
 
 	yy_AND  shift 67
 	yy_OR  shift 68
@@ -2338,7 +2338,7 @@ state 151
 	SUB  shift 81
 	yy_IS  shift 83
 	'?'  shift 84
-	')'  shift 158
+	','  shift 158
 	.  error
 
 
@@ -2381,11 +2381,25 @@ state 157
 	$$57  goto 159
 
 state 158
-	sync_map_loaded:  SMAP_REF '$' name '(' expr ')'.'.' name 
+	sync_map_loaded:  SMAP_REF '$' name '(' expr ','.expr ')' '.' name 
 
-	'.'  shift 160
+	COMMAND_REF  shift 41
+	FLOW_REF  shift 43
+	EXPAND_ENV  shift 53
+	UINT64  shift 47
+	STRING  shift 52
+	NAME  shift 42
+	yy_TRUE  shift 49
+	yy_FALSE  shift 50
+	NOT  shift 45
+	SMAP_REF  shift 51
+	'('  shift 46
 	.  error
 
+	sync_map_loaded  goto 44
+	string  goto 48
+	constant  goto 40
+	expr  goto 160
 
 state 159
 	array:  '[' $$57.component_list ']' 
@@ -2399,15 +2413,51 @@ state 159
 	component_list  goto 161
 
 state 160
-	sync_map_loaded:  SMAP_REF '$' name '(' expr ')' '.'.name 
+	expr:  expr.CAST NAME 
+	expr:  expr.CAST yy_STRING 
+	expr:  expr.yy_AND expr 
+	expr:  expr.yy_OR expr 
+	expr:  expr.LT expr 
+	expr:  expr.LTE expr 
+	expr:  expr.EQ expr 
+	expr:  expr.NEQ expr 
+	expr:  expr.GTE expr 
+	expr:  expr.GT expr 
+	expr:  expr.MATCH expr 
+	expr:  expr.NOMATCH expr 
+	expr:  expr.CONCAT expr 
+	expr:  expr.MOD expr 
+	expr:  expr.MUL expr 
+	expr:  expr.DIV expr 
+	expr:  expr.SUB expr 
+	expr:  expr.ADD expr 
+	expr:  expr.yy_IS yy_NULL 
+	expr:  expr.yy_IS NOT yy_NULL 
+	expr:  expr.'?' expr ':' expr 
+	sync_map_loaded:  SMAP_REF '$' name '(' expr ',' expr.')' '.' name 
 
-	COMMAND_REF  shift 21
-	FLOW_REF  shift 22
-	TUPLE_REF  shift 23
-	NAME  shift 20
+	yy_AND  shift 67
+	yy_OR  shift 68
+	CAST  shift 66
+	EQ  shift 71
+	NEQ  shift 72
+	GT  shift 74
+	GTE  shift 73
+	LT  shift 69
+	LTE  shift 70
+	MATCH  shift 75
+	NOMATCH  shift 76
+	CONCAT  shift 77
+	MOD  shift 78
+	MUL  shift 79
+	DIV  shift 80
+	ADD  shift 82
+	SUB  shift 81
+	yy_IS  shift 83
+	'?'  shift 84
+	')'  shift 163
 	.  error
 
-	name  goto 163
 
 state 161
 	component_list:  component_list.',' string 
@@ -2425,9 +2475,10 @@ state 162
 
 
 state 163
-	sync_map_loaded:  SMAP_REF '$' name '(' expr ')' '.' name.    (76)
+	sync_map_loaded:  SMAP_REF '$' name '(' expr ',' expr ')'.'.' name 
 
-	.  reduce 76 (src line 865)
+	'.'  shift 166
+	.  error
 
 
 state 164
@@ -2437,7 +2488,7 @@ state 164
 	STRING  shift 52
 	.  error
 
-	string  goto 166
+	string  goto 167
 
 state 165
 	array:  '[' $$57 component_list ']'.    (58)
@@ -2446,20 +2497,37 @@ state 165
 
 
 state 166
+	sync_map_loaded:  SMAP_REF '$' name '(' expr ',' expr ')' '.'.name 
+
+	COMMAND_REF  shift 21
+	FLOW_REF  shift 22
+	TUPLE_REF  shift 23
+	NAME  shift 20
+	.  error
+
+	name  goto 168
+
+state 167
 	component_list:  component_list ',' string.    (56)
 
 	.  reduce 56 (src line 632)
 
 
+state 168
+	sync_map_loaded:  SMAP_REF '$' name '(' expr ',' expr ')' '.' name.    (76)
+
+	.  reduce 76 (src line 865)
+
+
 101 terminals, 23 nonterminals
-82 grammar rules, 167/16000 states
+82 grammar rules, 169/16000 states
 0 shift/reduce, 0 reduce/reduce conflicts reported
 72 working sets used
-memory: parser 151/240000
-99 extra closures
-715 shift entries, 1 exceptions
-71 goto entries
-77 entries saved by goto default
-Optimizer space used: output 370/240000
-370 table entries, 63 zero
-maximum spread: 101, maximum offset: 164
+memory: parser 158/240000
+101 extra closures
+746 shift entries, 1 exceptions
+72 goto entries
+80 entries saved by goto default
+Optimizer space used: output 451/240000
+451 table entries, 123 zero
+maximum spread: 101, maximum offset: 166

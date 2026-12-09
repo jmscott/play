@@ -82,6 +82,9 @@ func compile(root *ast) *flow {
 //	NEQ/\
 //		PROJ_OSX_TSV: blob_request_record.blob:
 //		STRING ""	
+//
+//  Note:
+//	Move to pass2, rewriting with explcit EQ_STRING, etc.
 
 func (cmp *compilation) relop(a *ast) {
 
@@ -426,7 +429,11 @@ func (cmp *compilation) compile(a *ast) {
 			a.corrupt("SYNC_MAP_LOS_LOADED: smap_ref==nil")
 		}
 
-		a2bool[a] = flo.smap_los_loaded(a2str[a.left], smap_ref)
+		a2bool[a] = flo.smap_los_loaded(
+				a2str[a.left],
+				a2str[a.right],
+				smap_ref,
+		)
 
 	case FLOQ, STMT_LIST, DEFINE:
 	default:

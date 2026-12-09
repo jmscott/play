@@ -863,11 +863,11 @@ stmt:
 	;
 
 sync_map_loaded:
-	  SMAP_REF  '$'  name  '('  expr  ')'  '.'  name
+	  SMAP_REF  '$'  name  '('  expr  ','  expr  ')'  '.'  name
 	  {
 		lex := yylex.(*yyLexState)
 
-		a := lex.sync_map_los_loaded($1, $3, $5, $8)
+		a := lex.sync_map_los_loaded($1, $3, $5, $7, $10)
 		if a == nil {
 			return 0
 		}
@@ -1901,7 +1901,8 @@ func (lex *yyLexState) define_commands(name_list, jset *ast) *ast {
 func (lex *yyLexState) sync_map_los_loaded(
 	smap *sync_map,
 	sys_att string,
-	expr *ast,
+	key *ast,
+	val *ast,
 	att string,
   ) (a *ast) {
 
@@ -1913,6 +1914,13 @@ func (lex *yyLexState) sync_map_los_loaded(
 		lex.error("sync map: %s: unknown att: %s", smap, att)
 		return nil
 	}
+	if key.is_string() == false {
+		lex.error("sync map: %s: key expression not string", smap)
+	}
+	if val.is_string() == false {
+		lex.error("sync map: %s: value expression not string", smap)
+	}
+
 	a = &ast{
 		yy_tok:		SYNC_MAP_LOS_LOADED,
 		name:		smap.name,
@@ -1922,7 +1930,8 @@ func (lex *yyLexState) sync_map_los_loaded(
 					yy_type:	yy_STRING,
 				},
 	}
-	a.push_left(expr)
+	a.push_left(key)
+	a.push_right(val)
 
 	return a
 }

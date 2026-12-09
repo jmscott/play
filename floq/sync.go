@@ -25,6 +25,7 @@ func (smap *sync_map) String() string {
 
 func (flo *flow) smap_los_loaded(
 	idx string_chan,
+	val string_chan,
 	smap_ref *sync_map,
 ) (out bool_chan) {
 
@@ -36,12 +37,28 @@ func (flo *flow) smap_los_loaded(
 
 		for {
 			var bv bool_value
+			var iv, vv *string_value
 
-			iv := <- idx
+			for iv == nil || vv == nil {
+				select {
+				case i := <- idx:
+					if iv != nil {
+						flo.offbeat("iv")
+					}
+					iv = i
+				case v := <- val:
+					if vv != nil {
+						flo.offbeat("vv")
+					}
+					vv = v
+				}
+			}
 
-			if iv.is_null == false {
-				v := iv.string
-				_, bv.bool = smap_ref.smap.LoadOrStore(v, v)
+			if iv.is_null == false && vv.is_null == false {
+				_, bv.bool = smap_ref.smap.LoadOrStore(
+						iv.string,
+						vv.string,
+				)
 			} else {
 				bv.is_null = true
 			}
