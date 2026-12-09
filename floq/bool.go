@@ -263,6 +263,8 @@ func (bv *bool_value) String() string {
 	return "FALSE"
 }
 
+//  wait for two boolean values
+
 func (flo *flow) bool2(
 	op [137]rummy,
 	left, right bool_chan,
@@ -299,6 +301,7 @@ func (flo *flow) bool2(
 }
 
 //  send a constant "true" value
+
 func (flo *flow) const_true() (out bool_chan) {
 
 	out = make(bool_chan)
@@ -523,6 +526,7 @@ func (flo *flow) is_not_null_bool(in bool_chan) (out bool_chan) {
 
 	return out
 }
+
 //  ternary conditional operator (bool ? bool: bool)
 
 func (flo *flow) cond3_bool(
