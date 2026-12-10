@@ -3,9 +3,10 @@ package main
 import (
 	"fmt"
 	"os/exec"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
-	"strconv"
 	"syscall"
 	"time"
 )
@@ -78,7 +79,7 @@ func (flo *flow) osx_run(cmd *command, argv []string, out osx_chan) {
 	cx := exec.Command(
 			cmd.path,
 	)
-	cx.Args = cmd.args
+	cx.Args = slices.Clone(cmd.args)
 	cx.Args = append(cx.Args, argv...)
 
 	cx.Env = cmd.env
@@ -312,6 +313,9 @@ func (flo *flow) argv(in_args []string_chan) (out argv_chan) {
 }
 
 //  drain an osx record, for when "run <command>" has no target
+//
+//  Note:
+//	Ponder why a command would be run with no target.	
 
 func (flo *flow) osx_sink(in osx_chan) {
 
