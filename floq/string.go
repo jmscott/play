@@ -587,19 +587,3 @@ func (flo *flow) proj_tsv_n(
 
 	return
 }
-
-//  drain a string value, for when "put <expr> to s2s[<expr>] has no target.
-
-func (flo *flow) string_sink(in string_chan) {
-
-	go func() {
-
-		<-flo.compiling
-
-		for {
-			<- in
-
-			flo = flo.next()
-		}
-	}()
-}
