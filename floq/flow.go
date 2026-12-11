@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
-	"time"
 )
 
 type flow struct {
@@ -16,8 +15,6 @@ type flow struct {
 	//  flow sequence, driven by "flow <command>()"
 
 	seq		uint64
-
-	start_time	time.Time
 
 	//  synchronize all "op" goroutines in this flow
 
@@ -50,6 +47,7 @@ func (flo *flow) new() *flow {
 	//
 	//  make channel for new floq sequences.
 	//
+	//  Note: why not move to init()!
 
 	if next_flow_seq == nil {
 		next_flow_seq = make(chan(uint64))
@@ -79,7 +77,6 @@ func (flo *flow) new() *flow {
 
 	f := &flow{
 		seq:		seq,
-		start_time:	time.Now(),
 		op_count:	op_count,
 		compiling:	make(chan(bool)),
 	}
@@ -215,6 +212,9 @@ func (flo *flow) start(cmd *command) (pro *osx_start) {
 		err := cx.Wait()
 
 		//  floq process exiting due to user signal
+		//
+		//  Note:
+		//	causes a race when -race compiled into floq exectutable.
 		if caught_sig != nil {
 			return
 		}
@@ -257,7 +257,7 @@ func (flo *flow) osx_flow(cmd *command) (out string_chan) {
 
 //  project the sequence number of current flow
 
-func (flo *flow) proj_flow_seq(in string_chan) (out uint64_chan) {
+func (flo *flow) proj_seq(in string_chan) (out uint64_chan) {
 
 	out = make(uint64_chan)
 
@@ -275,6 +275,7 @@ func (flo *flow) proj_flow_seq(in string_chan) (out uint64_chan) {
 			flo = flo.next()
 		}
 	}()
+
 	return
 }
 

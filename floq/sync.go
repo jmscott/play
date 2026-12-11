@@ -12,8 +12,18 @@ type sync_map struct {
 	name		string
 	smap		sync.Map
 
+	s2s		map[string]string
+	mux		sync.RWMutex
+
 	//  map a string to -> string, uint64, bool
 	yy_type		int	//  yy_STRING ||  yy_UINT64  ||  yy_BOOL
+}
+
+var shared_smap		map[string]*sync_map
+
+func init() {
+
+	shared_smap = make(map[string]*sync_map)
 }
 
 func (smap *sync_map) String() string {
@@ -55,10 +65,14 @@ func (flo *flow) smap_los_loaded(
 			}
 
 			if iv.is_null == false && vv.is_null == false {
-				_, bv.bool = smap_ref.smap.LoadOrStore(
-						iv.string,
-						vv.string,
-				)
+				smap_ref.mux.Lock()
+				_, exists := smap_ref.s2s[iv.string]
+				if exists == false {
+					smap_ref.s2s[iv.string] = vv.string
+				} else {
+					bv.bool = true
+				}
+				smap_ref.mux.Unlock()
 			} else {
 				bv.is_null = true
 			}

@@ -71,7 +71,7 @@ parser.go: parser.y
 
 floq: $(GOSRCs)
 	#$(GOEXE) build -gcflags -S $(GOSRCs)
-	$(GOEXE) build $(GOSRCs)
+	$(GOEXE) build $(GO_BUILD_RACE) $(GOSRCs)
 
 floq-execv: floq-execv.c
 	cc $(CFLAGS)							\

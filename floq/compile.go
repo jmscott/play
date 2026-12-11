@@ -417,7 +417,7 @@ func (cmp *compilation) compile(a *ast) {
 		cmd := a.command_ref
 		proj := a.proj_ref
 		fo := cmd2strfo[cmd]
-		a2ui64[a] = flo.proj_flow_seq(fo[proj.call_order-1])
+		a2ui64[a] = flo.proj_seq(fo[proj.call_order-1])
 	case PROJ_FLOW_TSV_ATT:
 		proj := a.proj_ref
 		fo := cmd2strfo[proj.command_ref]

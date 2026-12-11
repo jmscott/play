@@ -14,7 +14,7 @@ import (
 
 var floq_trace_next_op bool
 var floq_trace_compile bool
-var floq_flows = uint8(1)		//  one flow
+var floq_flows = uint16(1)		//  one flow
 
 var usage = "usage: floq [pass1|pass2|compile|frisk|server] path/to/prog.floq\n"
 
@@ -102,19 +102,19 @@ func env_yydebug() {
 	}
 }
 
-func env_flows() uint8 {
+func env_flows() uint16 {
 	fe, exists := os.LookupEnv("FLOQ_FLOWS")
 	if !exists {
 		return 1
 	}
-	i, err := strconv.ParseUint(fe, 10, 8)
+	i, err := strconv.ParseUint(fe, 10, 16)
 	if err != nil {
 		croak("can not parse FLOQ_FLOWS: %s", err)
 	}
 	if i == 0 {
 		croak("zero not allowed: FLOQ_FLOWS");
 	}
-	return uint8(i)
+	return uint16(i)
 }
 
 func main() {
@@ -209,7 +209,7 @@ func main() {
 		if err := xpass2(root);  err != nil {
 			croak("compile/pass2(%s) failed: %s", floq_path, err)
 		}
-		compile(root)	//  any error is a panic()
+		compile(root)
 	case "server":
 		if err := xpass2(root);  err != nil {
 			croak("server/pass2(%s) failed: %s", floq_path, err)

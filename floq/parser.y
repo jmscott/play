@@ -61,7 +61,7 @@ func init() {
 %token	SYNC  SYNC_MAP_LOS_LOADED  TO
 %token	COMMAND  COMMANDS  COMMAND_LIST  COMMAND_REF  FLOW_REF
 %token	TUPLE  TUPLE_REF
-%token	DEFINE   AS
+%token	DEFINE   SHARED  AS
 %token	EXPAND_ENV
 %token	STMT_LIST
 %token	UINT64  STRING  NAME  NAME_LIST
@@ -336,11 +336,15 @@ expr:
 		cmd := $1
 		att := $4
 
-		if att != "flow_seq" {
+		var yy_tok int
+		switch att {
+		case "flow_seq":
+			yy_tok = PROJ_FLOW_SEQ
+		default:
 			lex.error("%s$: unknown sys attribute: %s", cmd , att)
 		}
 		cmd.ref_count++
-		a := lex.ast(PROJ_FLOW_SEQ);
+		a := lex.ast(yy_tok);
 		a.command_ref = cmd
 		a.proj_ref = &projection{
 				command_ref:	cmd,
@@ -847,8 +851,35 @@ stmt:
 		syn.name = name
 		lex.name2smap[name] = &sync_map{
 					name: name,
+					s2s: make(map[string]string),
 					yy_type: yy_STRING,
 				}
+
+		define := lex.ast(DEFINE, syn)
+		define.name = name
+
+		mp := lex.ast(MAP)
+		mp.name = name
+		syn.push_left(mp)
+		mp.push_left(lex.ast(yy_STRING))
+
+	  	$$ = define
+	  }
+	|
+	  DEFINE  SHARED  SYNC  MAP  name  TO  yy_STRING
+	  {
+	  	lex := yylex.(*yyLexState)
+		name := $5
+
+		syn := lex.ast(SYNC)
+		syn.name = name
+		if shared_smap[name] == nil {
+			shared_smap[name] = &sync_map{
+						name: name,
+						s2s: make(map[string]string),
+						yy_type: yy_STRING,
+					}
+		}
 
 		define := lex.ast(DEFINE, syn)
 		define.name = name
@@ -922,6 +953,7 @@ var keyword = map[string]int{
 	"or":			yy_OR,
 	"run":			RUN,
 	"set":			yy_SET,
+	"shared":		SHARED,
 	"string":		yy_STRING,
 	"sync":			SYNC,
 	"to":			TO,
@@ -1323,6 +1355,14 @@ func (lex *yyLexState) scan_word(
 		lex.tuple_ref = lex.name2tuple[w]
 		yylval.tuple_ref = lex.tuple_ref
 		return TUPLE_REF, nil
+	}
+
+	//  SHARED SYNC MAP REFEREBCE IN "define sync map"
+
+	if shared_smap[w] != nil {
+		lex.smap_ref = shared_smap[w]
+		yylval.smap_ref = shared_smap[w]
+		return SMAP_REF, nil
 	}
 
 	//  SYNC MAP REFEREBCE IN "define sync map"
@@ -1899,7 +1939,7 @@ func (lex *yyLexState) define_commands(name_list, jset *ast) *ast {
 }
 
 func (lex *yyLexState) sync_map_los_loaded(
-	smap *sync_map,
+	smap_ref *sync_map,
 	sys_att string,
 	key *ast,
 	val *ast,
@@ -1907,28 +1947,26 @@ func (lex *yyLexState) sync_map_los_loaded(
   ) (a *ast) {
 
 	if sys_att != "LoadOrStore" {
-		lex.error("sync map: %s: unknown $att: %s", smap, sys_att)
+		lex.error("sync map: %s: unknown $att: %s", smap_ref, sys_att)
 		return nil
 	}
 	if att != "loaded" {
-		lex.error("sync map: %s: unknown att: %s", smap, att)
+		lex.error("sync map: %s: unknown att: %s", smap_ref, att)
 		return nil
 	}
 	if key.is_string() == false {
-		lex.error("sync map: %s: key expression not string", smap)
+		lex.error("sync map: %s: key expression not string", smap_ref)
 	}
 	if val.is_string() == false {
-		lex.error("sync map: %s: value expression not string", smap)
+		lex.error("sync map: %s: value expression not string", smap_ref)
 	}
 
+	
 	a = &ast{
 		yy_tok:		SYNC_MAP_LOS_LOADED,
-		name:		smap.name,
+		name:		smap_ref.name,
 		line_no:        lex.line_no,
-		smap_ref:	&sync_map{
-					name:		smap.name,
-					yy_type:	yy_STRING,
-				},
+		smap_ref:	smap_ref,
 	}
 	a.push_left(key)
 	a.push_right(val)
