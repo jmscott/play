@@ -40,22 +40,22 @@ var relop_string = map[int]relop_str_func{
 
 func (left string_chan) wait2(right string_chan) (lv, rv string_value) {
 
-	l_seen := false
-	r_seen := false
+	lv_seen := false
+	rv_seen := false
 
-	for l_seen == false || r_seen == false {
+	for lv_seen == false || rv_seen == false {
 		select {
 
 		case lv = <- left:
-			if l_seen { 
+			if lv_seen {
 				freak("lv != nil")
 			}
-			l_seen = true
+			lv_seen = true
 		case rv = <- right:
-			if r_seen {
+			if rv_seen {
 				freak("rv != nil")
 			}
-			r_seen = true
+			rv_seen = true
 		}
 	}
 	return
@@ -307,11 +307,14 @@ func (flo *flow) const_string(s string) (out string_chan) {
 	go func() {
 		<-flo.compiling
 
-		for {
-			out <- string_value{
-				string:	s,
+		sv := string_value{
+				string: s,
 				is_null: false,
-			}
+		}
+
+		for {
+			out <- sv
+
 			flo = flo.next()
 		}
 	}()
@@ -363,7 +366,7 @@ func (flo *flow) cast_string(in string_chan) (out string_chan) {
 		<-flo.compiling
 
 		for {
-			out <-<-in		//  golang so cool
+			out <-<-in		//  outr through the in door
 
 			flo = flo.next()
 		}
@@ -490,17 +493,17 @@ func (flo *flow) cond3_string(
 
 			for !b_seen || !t_seen || !f_seen {
 				select {
-				case bv = <- in_test:
+				case bv = <-in_test:
 					if b_seen {
 						flo.offbeat("bv")
 					}
 					b_seen = true
-				case sv_t = <- in_if_true:
+				case sv_t = <-in_if_true:
 					if t_seen {
 						flo.offbeat("sv_t")
 					}
 					t_seen = true
-				case sv_f = <- in_if_false:
+				case sv_f = <-in_if_false:
 					if f_seen {
 						flo.offbeat("sv_f")
 					}
@@ -560,7 +563,7 @@ func (flo *flow) proj_tsv_n(
 						flo.offbeat("sv")
 					}
 					sv_seen = true
-				case iv = <- in_idx:
+				case iv = <-in_idx:
 					if iv_seen {
 						flo.offbeat("iv")
 					}
@@ -570,7 +573,7 @@ func (flo *flow) proj_tsv_n(
 					//	why is this a runtime error?
 					//	can pass2 detect 0 values index?
 
-					if iv.is_null == false && iv.uint64==0 {
+					if !iv.is_null && iv.uint64 == 0 {
 						freak("tsv field is 0")
 					}
 				}
