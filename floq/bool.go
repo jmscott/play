@@ -469,7 +469,7 @@ func (flo *flow) cast_bool(in bool_chan) (out string_chan) {
 		for {
 			bv := <-in
 			
-			sv := &string_value{
+			sv := string_value{
 					is_null:	bv.is_null,
 			}
 			if sv.is_null == false {

@@ -22,7 +22,7 @@ type uint64_value struct {
 //	how to benchmark?
 //
 
-type uint64_chan chan *uint64_value
+type uint64_chan chan uint64_value
 
 //  table of boolean, relational operations on uint64
 
@@ -38,20 +38,24 @@ var relop_uint64 = map[int]relop_uint64_func{
 
 //  Wait for both left and right hand uint64_value of any binary operator
 
-func (left uint64_chan) wait2(right uint64_chan) (lv, rv *uint64_value) {
-	for lv == nil || rv == nil {
+func (left uint64_chan) wait2(right uint64_chan) (lv, rv uint64_value) {
+
+	l_seen := false
+	r_seen := false
+
+	for l_seen == false || r_seen == false {
 		select {
 
-		case l := <- left:
-			if lv != nil {
-				freak("lv != nil")
+		case lv = <- left:
+			if l_seen {
+				freak("lv seen twice")
 			}
-			lv = l
-		case r := <- right:
-			if rv != nil {
-				freak("rv != nil")
+			l_seen = true
+		case rv = <- right:
+			if r_seen {
+				freak("rv seen twice")
 			}
-			rv = r
+			r_seen = true
 		}
 	}
 	return
@@ -70,7 +74,7 @@ func (flo *flow) mod_ui64(left, right uint64_chan) (out uint64_chan) {
 		for {
 			lv, rv := left.wait2(right)
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:	lv.uint64 % rv.uint64,
 				is_null: lv.is_null || rv.is_null,
 			}
@@ -281,7 +285,7 @@ func (flo *flow) add_ui64(left, right uint64_chan) (out uint64_chan) {
 		for {
 			lv, rv := left.wait2(right)
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:	lv.uint64 + rv.uint64,
 				is_null:	lv.is_null || rv.is_null,
 			}
@@ -306,7 +310,7 @@ func (flo *flow) mul_ui64(left, right uint64_chan) (out uint64_chan) {
 		for {
 			lv, rv := left.wait2(right)
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:	lv.uint64 * rv.uint64,
 				is_null:	lv.is_null || rv.is_null,
 			}
@@ -331,7 +335,7 @@ func (flo *flow) sub_ui64(left, right uint64_chan) (out uint64_chan) {
 		for {
 			lv, rv := left.wait2(right)
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:	lv.uint64 - rv.uint64,
 				is_null:	lv.is_null || rv.is_null,
 			}
@@ -356,7 +360,7 @@ func (flo *flow) div_ui64(left, right uint64_chan) (out uint64_chan) {
 		for {
 			lv, rv := left.wait2(right)
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:	lv.uint64 / rv.uint64,
 				is_null:	lv.is_null || rv.is_null,
 			}
@@ -377,7 +381,7 @@ func (flo *flow) const_ui64(u64 uint64) (out uint64_chan) {
 		<-flo.compiling
 
 		for {
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:	u64,
 				is_null: false,
 			}
@@ -405,7 +409,7 @@ func (flo *flow) cast_uint64(in uint64_chan) (out string_chan) {
 			if uiv.is_null == false { 
 				s = strconv.FormatUint(uiv.uint64, 10)
 			}
-			out <- &string_value{
+			out <- string_value{
 				string:		s,
 				is_null:	uiv.is_null,
 			}
@@ -481,11 +485,8 @@ func (a *ast) is_uint64() bool {
 
 //  Stringfy a ui64 value, possibly null
 
-func (uv *uint64_value) String() string {
+func (uv uint64_value) String() string {
 
-	if uv == nil {
-		return "uint64_value(nil)"
-	}
 	if uv.is_null {
 		return "NULL"
 	}
@@ -506,21 +507,37 @@ func (flo *flow) cond3_uint64(
 
 		for {
 			var bv *bool_value
-			var uv_t, uv_f *uint64_value
+			var uv_t, uv_f uint64_value
+
+			b_seen := false
+			t_seen := false
+			f_seen := false
 
 			//  wait for test, if true and if false values
-			for bv == nil || uv_t == nil || uv_f == nil {
+			for !b_seen || !t_seen || !f_seen {
 				select {
 					case bv = <- in_test:
+						if b_seen {
+							flo.offbeat("bv")
+						}
+						b_seen = true
 					case uv_t = <- in_if_true:
+						if t_seen {
+							flo.offbeat("uvt")
+						}
+						t_seen = true
 					case uv_f = <- in_if_false:
+						if f_seen {
+							flo.offbeat("uvf")
+						}
+						f_seen = true
 				}
 			}
 
 			//  if test is null then ?: expression is null
 			//  otherwise send true or false uint64.
 			if bv.is_null {
-				out <- &uint64_value{is_null:true}
+				out <- uint64_value{is_null:true}
 			} else {
 				if bv.bool {
 					out <- uv_t

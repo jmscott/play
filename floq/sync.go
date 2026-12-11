@@ -47,20 +47,22 @@ func (flo *flow) smap_los_loaded(
 
 		for {
 			var bv bool_value
-			var iv, vv *string_value
+			var iv, vv string_value
 
-			for iv == nil || vv == nil {
+			iv_seen := false
+			vv_seen := false
+			for iv_seen == false || vv_seen == false {
 				select {
-				case i := <- idx:
-					if iv != nil {
+				case iv = <- idx:
+					if iv_seen {
 						flo.offbeat("iv")
 					}
-					iv = i
-				case v := <- val:
-					if vv != nil {
+					iv_seen = true
+				case vv = <- val:
+					if vv_seen {
 						flo.offbeat("vv")
 					}
-					vv = v
+					vv_seen = true
 				}
 			}
 

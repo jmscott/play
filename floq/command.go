@@ -395,7 +395,7 @@ func (flo *flow) osx_proj_tsv(
 				}
 			}
 
-			out <- &string_value{
+			out <- string_value{
 				string:		str,
 				is_null:	xv.is_null,
 			}
@@ -417,7 +417,7 @@ func (flo *flow) osx_proj_exit_code(in osx_chan) (out uint64_chan) {
 		for {
 			xv := <- in
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:		uint64(xv.exit_code),
 				is_null:	xv.is_null,
 			}
@@ -441,7 +441,7 @@ func (flo *flow) osx_proj_Stdout(in osx_chan) (out string_chan) {
 		for {
 			xv := <- in
 
-			out <- &string_value{
+			out <- string_value{
 				string:		xv.Stdout,
 				is_null:	xv.is_null,
 			}
@@ -465,7 +465,7 @@ func (flo *flow) osx_proj_Stderr(in osx_chan) (out string_chan) {
 		for {
 			xv := <- in
 
-			out <- &string_value{
+			out <- string_value{
 				string:		xv.Stderr,
 				is_null:	xv.is_null,
 			}
@@ -489,7 +489,7 @@ func (flo *flow) osx_proj_pid(in osx_chan) (out uint64_chan) {
 		for {
 			xv := <- in
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:		uint64(xv.pid),
 				is_null:	xv.is_null,
 			}
@@ -513,7 +513,7 @@ func (flo *flow) osx_proj_start_time(in osx_chan) (out string_chan) {
 		for {
 			xv := <- in
 
-			out <- &string_value{
+			out <- string_value{
 				string:		xv.start_time.Format(
 							time.RFC3339Nano,
 						),
@@ -539,7 +539,7 @@ func (flo *flow) osx_proj_wall_duration(in osx_chan) (out uint64_chan) {
 		for {
 			xv := <- in
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:		uint64(xv.wall_duration),
 				is_null:	xv.is_null,
 			}
@@ -571,7 +571,7 @@ func (flo *flow) osx_proj_wall_duration_seconds(in osx_chan) (out string_chan) {
 					-1,
 					64,
 			)
-			out <- &string_value{
+			out <- string_value{
 				string:		wd,
 				is_null:	xv.is_null,
 			}
@@ -595,7 +595,7 @@ func (flo *flow) osx_proj_user_sec(in osx_chan) (out uint64_chan) {
 		for {
 			xv := <- in
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:		uint64(xv.user_sec),
 				is_null:	xv.is_null,
 			}
@@ -619,7 +619,7 @@ func (flo *flow) osx_proj_user_usec(in osx_chan) (out uint64_chan) {
 		for {
 			xv := <- in
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:		uint64(xv.user_usec),
 				is_null:	xv.is_null,
 			}
@@ -651,7 +651,7 @@ func (flo *flow) osx_proj_user_seconds(in osx_chan) (out string_chan) {
 				64,
 			)
 
-			out <- &string_value{
+			out <- string_value{
 				string:		sec,
 				is_null:	xv.is_null,
 			}
@@ -675,7 +675,7 @@ func (flo *flow) osx_proj_sys_usec(in osx_chan) (out uint64_chan) {
 		for {
 			xv := <- in
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:		uint64(xv.sys_usec),
 				is_null:	xv.is_null,
 			}
@@ -699,7 +699,7 @@ func (flo *flow) osx_proj_sys_sec(in osx_chan) (out uint64_chan) {
 		for {
 			xv := <- in
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:		uint64(xv.sys_sec),
 				is_null:	xv.is_null,
 			}
@@ -731,7 +731,7 @@ func (flo *flow) osx_proj_sys_seconds(in osx_chan) (out string_chan) {
 				64,
 			)
 
-			out <- &string_value{
+			out <- string_value{
 				string:		sec,
 				is_null:	xv.is_null,
 			}

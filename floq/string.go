@@ -20,7 +20,7 @@ type string_value struct {
 //	think deeply about sending string_value{} instead of &string_value
 //
 
-type string_chan chan *string_value
+type string_chan chan string_value
 
 //  table of boolean, relational operations on strings
 
@@ -38,20 +38,24 @@ var relop_string = map[int]relop_str_func{
 //
 //  Note: how does performance of passing *string_value compare to string_value?
 
-func (left string_chan) wait2(right string_chan) (lv, rv *string_value) {
-	for lv == nil || rv == nil {
+func (left string_chan) wait2(right string_chan) (lv, rv string_value) {
+
+	l_seen := false
+	r_seen := false
+
+	for l_seen == false || r_seen == false {
 		select {
 
-		case l := <- left:
-			if lv != nil {
+		case lv = <- left:
+			if l_seen { 
 				freak("lv != nil")
 			}
-			lv = l
-		case r := <- right:
-			if rv != nil {
+			l_seen = true
+		case rv = <- right:
+			if r_seen {
 				freak("rv != nil")
 			}
-			rv = r
+			r_seen = true
 		}
 	}
 	return
@@ -69,7 +73,7 @@ func (flo *flow) concat(left, right string_chan) (out string_chan) {
 		for {
 			lv, rv := left.wait2(right)
 
-			sv := &string_value {
+			sv := string_value {
 				is_null:	lv.is_null || rv.is_null,
 			}
 			if sv.is_null == false {
@@ -304,7 +308,7 @@ func (flo *flow) const_string(s string) (out string_chan) {
 		<-flo.compiling
 
 		for {
-			out <- &string_value{
+			out <- string_value{
 				string:	s,
 				is_null: false,
 			}
@@ -410,11 +414,8 @@ func (flo *flow) is_not_null_string(in string_chan) (out bool_chan) {
 
 //  Stringifier that handles nill and null.
 
-func (sv *string_value) String() string {
+func (sv string_value) String() string {
 
-	if sv == nil {
-		return "string_value(nil)"
-	}
 	if sv.is_null {
 		return "NULL"
 	}
@@ -474,32 +475,36 @@ func (flo *flow) cond3_string(
 	go func() {
 		<- flo.compiling
 
-		null_str := &string_value{is_null:true}
+		null_str := string_value{is_null:true}
 
 		for {
 			var bv *bool_value
-			var sv_t, sv_f *string_value
+			var sv_t, sv_f string_value
 
 			//  wait for boolean value for test and string values
 			//  for true:false
 
-			for bv == nil || sv_t == nil || sv_f == nil {
+			b_seen := false
+			t_seen := false
+			f_seen := false
+
+			for !b_seen || !t_seen || !f_seen {
 				select {
-				case b := <- in_test:
-					if bv != nil {
+				case bv = <- in_test:
+					if b_seen {
 						flo.offbeat("bv")
 					}
-					bv = b
-				case t := <- in_if_true:
-					if sv_t != nil {
+					b_seen = true
+				case sv_t = <- in_if_true:
+					if t_seen {
 						flo.offbeat("sv_t")
 					}
-					sv_t = t
-				case f := <- in_if_false:
-					if sv_f != nil {
+					t_seen = true
+				case sv_f = <- in_if_false:
+					if f_seen {
 						flo.offbeat("sv_f")
 					}
-					sv_f = f
+					f_seen = true
 				}
 			}
 
@@ -539,32 +544,35 @@ func (flo *flow) proj_tsv_n(
 		<-flo.compiling
 
 		for {
-			var sv *string_value
-			var iv *uint64_value
+			var sv string_value
+			var iv uint64_value
 
 			//  wait for both the string to project and the field
 			//  index
 
-			for sv == nil || iv == nil {
+			sv_seen := false
+			iv_seen := false
+
+			for sv_seen == false || iv_seen == false {
 				select {
-				case s := <-in_str:
-					if sv != nil {
+				case sv = <-in_str:
+					if sv_seen {
 						flo.offbeat("sv")
 					}
-					sv = s
-				case i := <- in_idx:
-					if iv != nil {
+					sv_seen = true
+				case iv = <- in_idx:
+					if iv_seen {
 						flo.offbeat("iv")
 					}
+					iv_seen = true
 
 					//  Note:
 					//	why is this a runtime error?
 					//	can pass2 detect 0 values index?
 
-					if i.is_null == false && i.uint64 == 0 {
+					if iv.is_null == false && iv.uint64==0 {
 						freak("tsv field is 0")
 					}
-					iv = i
 				}
 			}
 

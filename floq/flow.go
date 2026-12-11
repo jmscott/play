@@ -247,7 +247,7 @@ func (flo *flow) osx_flow(cmd *command) (out string_chan) {
 				die("%s: Read(stdout) failed: %s", cmd, err)
 			}
 
-			out <- &string_value{
+			out <- string_value{
 				string:		str,
 			}
 		}
@@ -268,7 +268,7 @@ func (flo *flow) proj_seq(in string_chan) (out uint64_chan) {
 		for {
 			<- in		//  only send if flow record
 
-			out <- &uint64_value{
+			out <- uint64_value{
 				uint64:		flo.seq,
 			}
 
@@ -295,7 +295,7 @@ func (flo *flow) proj_flow_tsv_att(
 		idx := proj.att_ref.tab_field-1
 
 		for {
-			sv := *<-in
+			sv := <-in
 
 			if sv.is_null == false {
 				fld := strings.Split(sv.string, "\t")
@@ -314,7 +314,7 @@ func (flo *flow) proj_flow_tsv_att(
 
 				sv.string = fld[idx]
 			}
-			out <- &sv
+			out <- sv
 
 			flo = flo.next()
 		}
