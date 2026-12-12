@@ -12,8 +12,10 @@ type sync_map struct {
 	name		string
 	smap		sync.Map
 
+	/*
 	s2s		map[string]string
 	mux		sync.RWMutex
+	*/
 
 	//  map a string to -> string, uint64, bool
 	yy_type		int	//  yy_STRING ||  yy_UINT64  ||  yy_BOOL

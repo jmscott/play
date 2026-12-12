@@ -55,7 +55,7 @@ type ast struct {
 	tuple_ref	*tuple
 	command_ref	*command
 	att_ref		*attribute
-	smap_ref	*sync_map
+	kv_ref		*kv_cache
 	uint64
 	string
 	bool

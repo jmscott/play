@@ -50,7 +50,7 @@ func init() {
 	command_ref	*command
 	tuple_ref	*tuple
 	sysatt		*sysatt
-	smap_ref	*sync_map
+	kv_ref		*kv_cache
 }
 
 //  lowest numbered yytoken.  must be first in list.
@@ -58,7 +58,7 @@ func init() {
 %token	FLOQ  FLOW  RUN  
 %token	ARGV  ARRAY
 %token	yy_SET
-%token	SYNC  SYNC_MAP_LOS_LOADED  TO
+%token	KV_PUT  KVCACHE
 %token	COMMAND  COMMANDS  COMMAND_LIST  COMMAND_REF  FLOW_REF
 %token	TUPLE  TUPLE_REF
 %token	DEFINE   SHARED  AS
@@ -74,7 +74,7 @@ func init() {
 %token	PROJ_OSX_STDOUT_TSV_N
 %token	PROJ_FLOW_TSV_ATT
 %token	MOD  MUL  DIV  ADD  SUB
-%token	MAP  SMAP_REF
+%token	MAP  KV_REF
 %token	PARSE_ERROR
 
 //  project system rusage variables of <commamd>$<var>
@@ -98,7 +98,7 @@ func init() {
 %type	<uint64>	UINT64		
 %type	<string>	STRING  NAME  name
 %type	<ast>		NAME_LIST  name_list
-%type	<ast>		sync_map_loaded
+%type	<ast>		kv_put
 %type	<ast>		string
 %type	<ast>		flow
 %type	<ast>		arg_list
@@ -109,7 +109,7 @@ func init() {
 %type	<ast>		value
 %type	<command_ref>	COMMAND_REF  FLOW_REF
 %type	<tuple_ref>	TUPLE_REF
-%type	<smap_ref>	SMAP_REF
+%type	<kv_ref>	KV_REF
 
 %right			'?'  ':'
 %left			yy_OR  yy_AND
@@ -354,7 +354,7 @@ expr:
 		$$ = a
 	  }
 	|
-	  sync_map_loaded
+	  kv_put
 	|
 	  expr  yy_AND  expr
 	  {
@@ -842,63 +842,60 @@ stmt:
 		$$ = flow
 	  }
 	|
-	  DEFINE  SYNC  MAP  name  TO  yy_STRING
+	  DEFINE  KVCACHE  name
 	  {
 	  	lex := yylex.(*yyLexState)
-		name := $4
 
-		syn := lex.ast(SYNC)
-		syn.name = name
-		lex.name2smap[name] = &sync_map{
+		name := $3
+
+		kv := lex.ast(KVCACHE)
+		kv.name = name
+		lex.name2kv[name] = &kv_cache{
 					name: name,
-					s2s: make(map[string]string),
-					yy_type: yy_STRING,
+					cache: make(map[string]string),
 				}
 
-		define := lex.ast(DEFINE, syn)
+		define := lex.ast(DEFINE, kv)
 		define.name = name
-
-		mp := lex.ast(MAP)
-		mp.name = name
-		syn.push_left(mp)
-		mp.push_left(lex.ast(yy_STRING))
 
 	  	$$ = define
 	  }
 	|
-	  DEFINE  SHARED  SYNC  MAP  name  TO  yy_STRING
+	  DEFINE  SHARED  KVCACHE  name
 	  {
 	  	lex := yylex.(*yyLexState)
-		name := $5
 
-		syn := lex.ast(SYNC)
-		syn.name = name
-		if shared_smap[name] == nil {
-			shared_smap[name] = &sync_map{
+		name := $4
+
+		kv := lex.ast(KVCACHE)
+		kv.name = name
+		if lex.name2kv[name] == nil {
+			lex.name2kv[name] = &kv_cache{
 						name: name,
-						s2s: make(map[string]string),
-						yy_type: yy_STRING,
+						cache: make(map[string]string),
 					}
 		}
 
-		define := lex.ast(DEFINE, syn)
+		define := lex.ast(DEFINE, kv)
 		define.name = name
-
-		mp := lex.ast(MAP)
-		mp.name = name
-		syn.push_left(mp)
-		mp.push_left(lex.ast(yy_STRING))
 
 	  	$$ = define
 	  }
 	;
 
-sync_map_loaded:
-	  SMAP_REF  '$'  name  '('  expr  ','  expr  ')'  '.'  name
+kv_put:
+	  KV_REF  '$' {
+	  	yylex.(*yyLexState).name_is_name = true
+	  } name  '('  expr  ','  expr  ')'
 	  {
 		lex := yylex.(*yyLexState)
 
-		a := lex.sync_map_los_loaded($1, $3, $5, $7, $10)
+		kv_ref := $1
+		att := $4
+		key := $6
+		val := $8
+
+		a := lex.kv_put(kv_ref, att, key, val)
 		if a == nil {
 			return 0
 		}
@@ -947,6 +944,7 @@ var keyword = map[string]int{
 	"false":		yy_FALSE,
 	"flow":			FLOW,
 	"is":			yy_IS,
+	"kvcache":		KVCACHE,
 	"map":			MAP,
 	"not":			NOT,
 	"null":			yy_NULL,
@@ -955,8 +953,6 @@ var keyword = map[string]int{
 	"set":			yy_SET,
 	"shared":		SHARED,
 	"string":		yy_STRING,
-	"sync":			SYNC,
-	"to":			TO,
 	"true":			yy_TRUE,
 	"tuple":		TUPLE,
 	"when":			WHEN,
@@ -978,12 +974,12 @@ type yyLexState struct {
 	name2ast		map[string]*ast
 	name2cmd		map[string]*command
 	name2tuple		map[string]*tuple
-	name2smap		map[string]*sync_map
+	name2kv			map[string]*kv_cache
 	jset_stack		[]*jset
 
 	command_ref		*command
 	tuple_ref		*tuple
-	smap_ref		*sync_map
+	kv_ref			*kv_cache
 	name_is_name		bool
 
 	//  map "run <command>(..." ast nodes
@@ -1357,20 +1353,20 @@ func (lex *yyLexState) scan_word(
 		return TUPLE_REF, nil
 	}
 
-	//  SHARED SYNC MAP REFEREBCE IN "define sync map"
+	//  SHARED KVCACHE REFEREBCE IN "define shared kvcache <name>"
 
-	if shared_smap[w] != nil {
-		lex.smap_ref = shared_smap[w]
-		yylval.smap_ref = shared_smap[w]
-		return SMAP_REF, nil
+	if shared_kv[w] != nil {
+		lex.kv_ref = shared_kv[w]
+		yylval.kv_ref = shared_kv[w]
+		return KV_REF, nil
 	}
 
-	//  SYNC MAP REFEREBCE IN "define sync map"
+	//  KVCACHE REFEREBCE IN "define kvcache <name>"
 
-	if lex.name2smap[w] != nil {
-		lex.smap_ref = lex.name2smap[w]
-		yylval.smap_ref = lex.smap_ref
-		return SMAP_REF, nil
+	if lex.name2kv[w] != nil {
+		lex.kv_ref = lex.name2kv[w]
+		yylval.kv_ref = lex.kv_ref
+		return KV_REF, nil
 	}
 
 	//  AST NODE ?
@@ -1706,7 +1702,7 @@ func parse(in io.RuneReader) (*ast, error) {
 		name2ast:	make(map[string]*ast),
 		name2cmd:	make(map[string]*command),
 		name2tuple:	make(map[string]*tuple),
-		name2smap:	make(map[string]*sync_map),
+		name2kv:	make(map[string]*kv_cache),
 		ast_root:	&ast{
 					yy_tok:		FLOQ,
 					line_no:	1,
@@ -1938,35 +1934,41 @@ func (lex *yyLexState) define_commands(name_list, jset *ast) *ast {
 	return define
 }
 
-func (lex *yyLexState) sync_map_los_loaded(
-	smap_ref *sync_map,
-	sys_att string,
+func (lex *yyLexState) kv_put(
+	kv_ref *kv_cache,
+	att string,
 	key *ast,
 	val *ast,
-	att string,
   ) (a *ast) {
 
-	if sys_att != "LoadOrStore" {
-		lex.error("sync map: %s: unknown $att: %s", smap_ref, sys_att)
+	_e := func(format string, args...interface{}) (*ast) {
+		format = "kv_put: " + kv_ref.name + ": " + format
+		if att == "" {
+			lex.error(format, args...)
+		} else {
+			lex.error(format + ": " +  att, args...)
+		}
 		return nil
-	}
-	if att != "loaded" {
-		lex.error("sync map: %s: unknown att: %s", smap_ref, att)
-		return nil
-	}
-	if key.is_string() == false {
-		lex.error("sync map: %s: key expression not string", smap_ref)
-	}
-	if val.is_string() == false {
-		lex.error("sync map: %s: value expression not string", smap_ref)
 	}
 
-	
+	switch {
+	case att != "put":
+		a := att
+		att = ""
+		return _e("unknown $system attribute: %s", a)
+
+	case key.is_string() == false:
+		return _e("key expression not string")
+
+	case val.is_string() == false:
+		return _e("val expression not string")
+	}
+
 	a = &ast{
-		yy_tok:		SYNC_MAP_LOS_LOADED,
-		name:		smap_ref.name,
+		yy_tok:		KV_PUT,
+		name:		kv_ref.name,
 		line_no:        lex.line_no,
-		smap_ref:	smap_ref,
+		kv_ref:		kv_ref,
 	}
 	a.push_left(key)
 	a.push_right(val)

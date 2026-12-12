@@ -422,17 +422,11 @@ func (cmp *compilation) compile(a *ast) {
 		proj := a.proj_ref
 		fo := cmd2strfo[proj.command_ref]
 		a2str[a] = flo.proj_flow_tsv_att(proj, fo[proj.call_order-1])
-	case SYNC_MAP_LOS_LOADED:
-		//  Note: move to pass2!
-		smap_ref := a.smap_ref
-		if smap_ref == nil {
-			a.corrupt("SYNC_MAP_LOS_LOADED: smap_ref==nil")
-		}
-
-		a2bool[a] = flo.smap_los_loaded(
+	case KV_PUT:
+		a2bool[a] = flo.kv_put(
 				a2str[a.left],
 				a2str[a.right],
-				smap_ref,
+				a.kv_ref,
 		)
 
 	case FLOQ, STMT_LIST, DEFINE:

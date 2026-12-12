@@ -81,7 +81,7 @@ GOSRCs="
 	regexp.go
 	server.go
 	string.go
-	sync.go
+	kvcache.go
 	sysatt.go
 	tsort.go
 	tuple.go
