@@ -3,13 +3,17 @@ package main
 /*
  *  Synopsis:
  *	Validate abstract syntax tree after correctly parse by pass1.
+ *  Note:
+ *	Insure only single reference to expressions like
+ *
+ *		<kv>$store("key", "val")
  */
 
 import (
 	"errors"
+	"fmt"
 	"os/exec"
 	"slices"
-	"fmt"
 )
 
 type pass2 struct {
