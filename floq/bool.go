@@ -367,7 +367,7 @@ func (flo *flow) not(in bool_chan) (out bool_chan) {
 func (a *ast) is_bool() bool {
 	switch a.yy_tok {
 	case
-		KV_PUT,
+		KV_STORE,
 		yy_AND, yy_OR,
 		yy_TRUE, yy_FALSE,
 		EQ, NEQ,

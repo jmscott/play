@@ -139,6 +139,7 @@ func (cmp *compilation) compile(a *ast) {
 		a.corrupt("compile: " + format, args...)
 	}
 
+
 	flo := cmp.flo
 	a2osx := cmp.a2osx
 	a2str := cmp.a2str
@@ -149,6 +150,31 @@ func (cmp *compilation) compile(a *ast) {
 	a2strfo := cmp.a2strfo
 	cmd2osxfo := cmp.cmd2osxfo
 	cmd2strfo := cmp.cmd2strfo
+
+	//  fan out a RUN or RUN_TRUE node
+
+	_run_fo := func(cmd *command) {
+
+		//  fanout the results of a "run <command>(" statement
+
+		rc := cmd.sref_count + cmd.ref_count
+
+		if rc == 0 {
+			flo.osx_sink(a2osx[a])
+		} else {
+			//  map command to fanout 
+
+			if cmd2osxfo[cmd] != nil {
+				_c("run command fanout exists: %s", cmd)
+			}
+
+			//  fanout osx record
+
+			a2osxfo[a] = flo.osx_fo(a2osx[a], rc)
+			cmd2osxfo[cmd] = a2osxfo[a]
+		}
+		flo.incr()	//  for extra downstream fanout of osx_value
+	}
 
 	//  compile from leaves to root
 
@@ -215,7 +241,7 @@ func (cmp *compilation) compile(a *ast) {
 		when := a.right
 		cmd := a.command_ref
 
-		//  set up argv for statement "run <command>(...)"
+		//  set up argv for statement "run <command>{...}"
 
 		if argv == nil {
 			if when == nil {
@@ -234,26 +260,32 @@ func (cmp *compilation) compile(a *ast) {
 					)
 			}
 		}
+		_run_fo(cmd)
 
-		//  fanout the results of a "run <command>(" statement
+	case RUN_TRUE:
+		argv := a.left
+		when := a.right
+		cmd := a.command_ref
 
-		rc := cmd.sref_count + cmd.ref_count
+		//  set up argv for statement "run <command>(path="true"...}"
 
-		if rc == 0 {
-			flo.osx_sink(a2osx[a])
-		} else {
-			//  map command to fanout 
-
-			if cmd2osxfo[cmd] != nil {
-				_c("run command fanout exists: %s", cmd)
+		if argv == nil {
+			if when == nil {
+				a2osx[a] = flo.osx_true_0()
+			} else {
+				a2osx[a] = flo.osx_true_w(a2bool[when])
 			}
-
-			//  fanout osx record
-
-			a2osxfo[a] = flo.osx_fo(a2osx[a], rc)
-			cmd2osxfo[cmd] = a2osxfo[a]
+		} else {
+			if when == nil {
+				a2osx[a] = flo.osx_true_a(a2argv[argv])
+			} else {
+				a2osx[a] = flo.osx_true_aw(
+						a2argv[argv],
+						a2bool[when],
+					)
+			}
 		}
-		flo.incr()	//  for extra downstream fanout of osx_value
+		_run_fo(cmd)
 
 	case FLOW:
 		fcmd := a.command_ref
@@ -422,8 +454,8 @@ func (cmp *compilation) compile(a *ast) {
 		proj := a.proj_ref
 		fo := cmd2strfo[proj.command_ref]
 		a2str[a] = flo.proj_flow_tsv_att(proj, fo[proj.call_order-1])
-	case KV_PUT:
-		a2bool[a] = flo.kv_put(
+	case KV_STORE:
+		a2bool[a] = flo.kv_store(
 				a2str[a.left],
 				a2str[a.right],
 				a.kv_ref,

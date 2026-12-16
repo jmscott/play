@@ -736,6 +736,22 @@ func (p2 *pass2) flow_depends(root *ast) error {
 	return run2flow(root)
 }
 
+func (p2 *pass2) run_true(a *ast) {
+
+	if a == nil {
+		return
+	}
+	if a.yy_tok == RUN && a.command_ref.path == "true" {
+		a.yy_tok = RUN_TRUE
+	}
+	p2.run_true(a.left)
+	p2.run_true(a.right)
+
+	for sib := a.next;  sib != nil;  sib = sib.next {
+		p2.run_true(sib)
+	}
+}
+
 //  frisk&optimize abstract syntax tree compiled by pass1 (yacc grammar)
 
 func xpass2(root *ast) error {
@@ -837,6 +853,8 @@ func xpass2(root *ast) error {
 	if err := p2.flow_ref_count(root);  err != nil {
 		return err
 	}
+
+	p2.run_true(root)
 
 	p2.run_parent_argv(root)
 

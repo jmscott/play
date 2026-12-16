@@ -1,4 +1,10 @@
-//  Note: consider the mighty https://github.com/puzpuzpuz/xsync
+/*
+ *  Note:
+ *	verify <kvcache>.store(<key>, <value>) only called once in flow.
+ *	otherwise, we have a race.  ouch.
+ *
+ *	consider the mighty https://github.com/puzpuzpuz/xsync
+ */
 
 package main
 
@@ -16,6 +22,8 @@ type kv_cache struct {
 
 	//  map a string to -> string, uint64, bool
 	yy_type		int	//  yy_STRING ||  yy_UINT64  ||  yy_BOOL
+
+	ref_count	int
 }
 
 var shared_kv		map[string]*kv_cache
@@ -32,7 +40,10 @@ func (kv_ref *kv_cache) String() string {
 	return kv_ref.name
 }
 
-func (flo *flow) kv_put(
+//  store a string value in a kvcache, send true if stored the first time,
+//  or false if already stored.
+
+func (flo *flow) kv_store(
 	key string_chan,
 	val string_chan,
 	kv_ref *kv_cache,

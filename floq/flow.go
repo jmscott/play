@@ -2,6 +2,8 @@ package main
 
 import (
 	"bufio"
+	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -113,10 +115,11 @@ func (flo *flow) decr() {
 type osx_start struct {
 
 	*command
+	cx		*command	//  executiung version of command
 
 	stdin		io.WriteCloser
 	stdout		*bufio.Reader
-	stderr		*bufio.Reader
+	stderr		bytes.Buffer
 
 	process		*os.Process
 }
@@ -174,6 +177,7 @@ func (flo *flow) start(cmd *command) (pro *osx_start) {
 		command:	cmd,
 	}
 
+	//  executing version of static command
 	cx := exec.Command(cmd.look_path)
 	name := cmd.name
 
@@ -194,11 +198,7 @@ func (flo *flow) start(cmd *command) (pro *osx_start) {
 	}
 	pro.stdout = bufio.NewReader(r)
 
-	r, err = cx.StderrPipe()
-	if err != nil {
-		die("cmd.StderrPipe(%s) failed: %s", name, err)
-	}
-	pro.stderr = bufio.NewReader(r)
+	cx.Stderr = &pro.stderr
 
 	err = cx.Start()
 	if err != nil {
@@ -222,7 +222,11 @@ func (flo *flow) start(cmd *command) (pro *osx_start) {
 		if err != nil {
 			die("Wait(%s) failed: %s", cmd, err)
 		}
-		die("Wait(%s) exit (no error)", cmd)
+
+		//  pause to allow another go routine to handle error
+		//  Note:  deep and ugly hack!  Need to fix.
+
+		die("unexpected return Wait(%s): no error", cmd)
 	}()
 
 	return pro
@@ -239,11 +243,29 @@ func (flo *flow) osx_flow(cmd *command) (out string_chan) {
 
 		<-flo.compiling
 
-		stdout := flo.start(cmd).stdout
+		pro := flo.start(cmd)
+
+		stdout := pro.stdout
 
 		for {
 			str, err := stdout.ReadString('\n')
 			if err != nil {
+
+				os.Stderr.Write(pro.stderr.Bytes())
+
+				//  unfortunalty we can not capture Stderr
+				//  since Wait() closed both std{out,err} upon
+				//  exit of processes.
+				//
+				//  the fix is to write our own version of 
+				//  exec/wait/pipes, one fine day
+
+				if err == io.EOF {
+					die("%s: unexpected EOF", cmd)
+				}
+				if errors.Is(err, os.ErrClosed) {
+					die("%s: unexpected stdin closed", cmd)
+				}
 				die("%s: Read(stdout) failed: %s", cmd, err)
 			}
 

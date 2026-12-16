@@ -2,6 +2,10 @@
  *  Synopsis:
  *	Build an abstract syntax tree for "floq" language.
  *  Note:
+ *	-  ponder a new statement
+ *
+ *		splice "path/to/*.floq";
+ *
  *	-  add action "floq keywords" to list language keywords.
  *
  *	-  can we relax the requirement that a "run <command>(..." must occur
@@ -55,10 +59,11 @@ func init() {
 
 //  lowest numbered yytoken.  must be first in list.
 %token	__MIN_YYTOK
-%token	FLOQ  FLOW  RUN  
+%token	FLOQ  FLOW
+%token	RUN  RUN_TRUE  
 %token	ARGV  ARRAY
 %token	yy_SET
-%token	KV_PUT  KVCACHE
+%token	KV_STORE  KVCACHE
 %token	COMMAND  COMMANDS  COMMAND_LIST  COMMAND_REF  FLOW_REF
 %token	TUPLE  TUPLE_REF
 %token	DEFINE   SHARED  AS
@@ -98,7 +103,7 @@ func init() {
 %type	<uint64>	UINT64		
 %type	<string>	STRING  NAME  name
 %type	<ast>		NAME_LIST  name_list
-%type	<ast>		kv_put
+%type	<ast>		kv_store
 %type	<ast>		string
 %type	<ast>		flow
 %type	<ast>		arg_list
@@ -354,7 +359,7 @@ expr:
 		$$ = a
 	  }
 	|
-	  kv_put
+	  kv_store
 	|
 	  expr  yy_AND  expr
 	  {
@@ -564,19 +569,25 @@ name:
 	  COMMAND_REF
 	  {
 	  	lex := yylex.(*yyLexState)
-		lex.error("unexpected command instead of name: %s", $1.name)
+		lex.error("expected name, got command: %s", $1.name)
+
+		return 0
 	  }
 	|
 	  FLOW_REF
 	  {
 	  	lex := yylex.(*yyLexState)
-		lex.error("unexpected flow instead of name: %s", $1.name)
+		lex.error("expected name, got flow: %s", $1.name)
+
+		return 0
 	  }
 	|
 	  TUPLE_REF
 	  {
 	  	lex := yylex.(*yyLexState)
-		lex.error("unexpected tuple instead of name: %s", $1.name)
+		lex.error("expected name, got tuple: %s", $1.name)
+
+		return 0
 	  }
 	;
 
@@ -729,6 +740,7 @@ stmt:
 		}
 
 		//  Note:  why project $<string>3 instead of tup.name?
+
 		lex.name2ast[name] = tup
 		lex.name2tuple[name] = tup.tuple_ref
 
@@ -883,7 +895,7 @@ stmt:
 	  }
 	;
 
-kv_put:
+kv_store:
 	  KV_REF  '$' {
 	  	yylex.(*yyLexState).name_is_name = true
 	  } name  '('  expr  ','  expr  ')'
@@ -895,7 +907,7 @@ kv_put:
 		key := $6
 		val := $8
 
-		a := lex.kv_put(kv_ref, att, key, val)
+		a := lex.kv_store(kv_ref, att, key, val)
 		if a == nil {
 			return 0
 		}
@@ -1934,7 +1946,7 @@ func (lex *yyLexState) define_commands(name_list, jset *ast) *ast {
 	return define
 }
 
-func (lex *yyLexState) kv_put(
+func (lex *yyLexState) kv_store(
 	kv_ref *kv_cache,
 	att string,
 	key *ast,
@@ -1942,7 +1954,7 @@ func (lex *yyLexState) kv_put(
   ) (a *ast) {
 
 	_e := func(format string, args...interface{}) (*ast) {
-		format = "kv_put: " + kv_ref.name + ": " + format
+		format = "kv_store: " + kv_ref.name + ": " + format
 		if att == "" {
 			lex.error(format, args...)
 		} else {
@@ -1952,7 +1964,7 @@ func (lex *yyLexState) kv_put(
 	}
 
 	switch {
-	case att != "put":
+	case att != "store":
 		a := att
 		att = ""
 		return _e("unknown $system attribute: %s", a)
@@ -1965,7 +1977,7 @@ func (lex *yyLexState) kv_put(
 	}
 
 	a = &ast{
-		yy_tok:		KV_PUT,
+		yy_tok:		KV_STORE,
 		name:		kv_ref.name,
 		line_no:        lex.line_no,
 		kv_ref:		kv_ref,

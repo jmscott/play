@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -14,7 +15,7 @@ import (
 type command struct {
 	
 	name		string
-	cmd		*exec.Cmd
+	cmd		*exec.Cmd		//  static command reference
 	path		string
 	
 	//  the resolved executable pa
@@ -35,6 +36,8 @@ type command struct {
 	//  possible tuple bound to command
 	tuple_ref	*tuple
 }
+
+var true_internal command;
 
 //  result of waiting on an executing command
 type osx_value struct {
@@ -259,6 +262,154 @@ func (flo *flow) osx_run_aw(
 
 			if bv.is_null == false && bv.bool == true {
 				flo.osx_run(cmd, av.argv, out)
+			} else {
+				out <- null_osx
+			}
+
+			flo = flo.next()
+		}
+	}()
+
+	return out
+}
+
+/*
+ *  simulate executing "true" command by always setting exit code to 0.
+ *
+ *  "true" commands are rewritten to osx_true*() in pass2.
+ */
+func (flo *flow) osx_true(out osx_chan) {
+
+	out <- &osx_value{
+			command:	&true_internal,
+			start_time:	time.Now(),
+			pid:		os.Getpid(),
+	}
+}
+
+//  do "true" with no argv[] and no "when" predicate
+
+func (flo *flow) osx_true_0() (out osx_chan) {
+
+	out = make(osx_chan)
+
+	go func() {
+		<-flo.compiling
+
+		for {
+			flo.osx_true(out)
+
+			flo = flo.next()
+		}
+	}()
+
+	return out
+}
+
+//  conditionally do "true" with an argv and no "when" predicate
+
+func (flo *flow) osx_true_a(in argv_chan) (out osx_chan) {
+
+	out = make(osx_chan)
+
+	go func() {
+		<-flo.compiling
+
+		for {
+			//  Note:  argv[] can never be null
+
+			_ = (<-in).argv
+			flo.osx_true(out)
+
+			flo = flo.next()
+		}
+	}()
+
+	return out
+}
+
+//  conditionally simulate running "true" with no argv
+
+func (flo *flow) osx_true_w(when bool_chan) (out osx_chan) {
+
+	out = make(osx_chan)
+
+	null_osx := &osx_value{
+			is_null:	true,
+			command:	&true_internal,
+	}
+	go func() {
+		<-flo.compiling
+
+		for {
+			bv := <- when
+
+			if bv.is_null == false && bv.bool == true {
+				flo.osx_true(out)
+			} else {
+				out <- null_osx
+			}
+
+			flo = flo.next()
+		}
+	}()
+
+	return out
+}
+
+//  run a command process with argv[] and "when" predicate
+
+func (flo *flow) osx_true_aw(
+	args argv_chan,
+	when bool_chan,
+) (out osx_chan) {
+
+	out = make(osx_chan)
+
+	//  null_osx sent when command not run
+
+	null_osx := &osx_value{
+			is_null: true,
+			command: &true_internal,
+		    }
+
+	go func() {
+
+		<-flo.compiling
+
+		for {
+			var bv *bool_value
+			var av *argv_value
+
+			//  wait for both "when" clause (bv) and "argv (av)"
+			//  to finish.  also do cheap sanity tests
+
+			for bv == nil || av == nil {
+				select {
+
+				//  wait for "when" expression resolve
+
+				case b := <-when:
+					if bv != nil {
+						flo.offbeat("bv")
+					}
+					bv = b
+
+				//  wait for "argv" expression resolve
+
+				case a := <-args:
+
+					if av != nil {
+						flo.offbeat("av")
+					}
+					av = a
+				}
+			}
+
+			//  "when" clause is true, so run command.
+
+			if bv.is_null == false && bv.bool == true {
+				flo.osx_true(out)
 			} else {
 				out <- null_osx
 			}
