@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -87,7 +88,8 @@ func (flo *flow) osx_run(cmd *command, argv []string, out osx_chan) {
 
 	cx.Env = cmd.env
 
-	var stdout, stderr strings.Builder
+	var stdout strings.Builder
+	var stderr bytes.Buffer
 
 	cx.Stdout = &stdout
 	cx.Stderr = &stderr

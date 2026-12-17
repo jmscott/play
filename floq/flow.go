@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"time"
 )
 
 type flow struct {
@@ -225,6 +226,7 @@ func (flo *flow) start(cmd *command) (pro *osx_start) {
 
 		//  pause to allow another go routine to handle error
 		//  Note:  deep and ugly hack!  Need to fix.
+		time.Sleep(time.Second)
 
 		die("unexpected return Wait(%s): no error", cmd)
 	}()
