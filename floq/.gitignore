@@ -1,4 +1,6 @@
-floq
+etc
+floQ
 floq-execv
 parser.go
-tmp/
+spool
+tmp
