@@ -39,76 +39,40 @@ type pass2 struct {
 	osx_call	map[*command]*ast
 }
 
-//  depth first check of node pointers
+//  depth first sanity check of node pointers
 
-func (p2 *pass2) plumb(a *ast) {
+func (p2 *pass2) sanity(a *ast) {
 
 	if a == nil {
 		return
 	}
-	if a.parent == nil {
-		a.corrupt("parent is nil")
+
+	switch {
+		case a.parent == nil:
+			a.corrupt("a.parent==nil")
+		case a.parent == a:
+			a.corrupt("a.parent==a")
+		case a.prev == a:
+			a.corrupt("a.prev==a")
+		case a.next == a:
+			a.corrupt("a.next==a")
+		case a.left == a:
+			a.corrupt("a.left==a")
+		case a.right == a:
+			a.corrupt("a.right==a")
+		case a.left != nil && a.left == a.right:
+			a.corrupt("a.left!=nil && a.left==a.right")
+		case a.right != nil && a.right == a.left:
+			a.corrupt("a.right==a.left")
+		case a.left != nil && a.left.prev != nil:
+			a.corrupt("a.left.prev!=nil")
+		case a.right != nil && a.right.prev != nil:
+			a.corrupt("a.right.prev!=nil")
 	}
 
-	plumb_kid := func(what string, kid *ast) {
-		if kid == nil {
-			return
-		}
-		
-		_c := func(format string, args...interface{}) {
-			format += ": " + what
-			kid.corrupt(format, args...)
-		}
-
-		//  cheap sanity tests
-
-		if kid.parent == nil {
-			_c("parent is nil")
-		}
-		if kid.prev == kid {
-			_c("kid.prev==kid")
-		}
-		if kid.next == kid {
-			_c("kid.next==kid")
-		}
-		if kid.prev != nil {
-			_c("kid.prev!=nil: %s", kid.prev)
-		}
-
-		p2.plumb(kid)
-	}
-
-	plumb_kid("left", a.left)
-	plumb_kid("right", a.right)
-
-	if a.prev != nil {	//  in middle of sibling list
-
-		//  Note: can we test order?
-		return
-	}
-
-	if a.prev != nil {
-		p := a.prev
-		if p.next == nil {
-			p.corrupt("next is nil in sib list")
-		}
-		if p.next != a {
-			p.corrupt("next is wrong sib: %s", a)
-		}
-	}
-
-	for sib, prev := a.next, (*ast)(nil);  sib != nil;  sib = sib.next {
-		if prev != nil {
-			if sib.prev == nil {
-				sib.corrupt("sib.prev sibling is nil")
-			}
-			if sib.prev != prev {
-				sib.corrupt("prev sibling not %s", prev)
-			}
-		}
-		p2.plumb(sib)
-		prev = sib
-	}
+	p2.sanity(a.left)
+	p2.sanity(a.right)
+	p2.sanity(a.next)
 }
 
 //  build map of "[flow|run] command(...)" nodes, indexed by command name.
@@ -747,8 +711,10 @@ func (p2 *pass2) run_true(a *ast) {
 	p2.run_true(a.left)
 	p2.run_true(a.right)
 
-	for sib := a.next;  sib != nil;  sib = sib.next {
-		p2.run_true(sib)
+	if a.prev == nil {
+		for sib := a.next;  sib != nil;  sib = sib.next {
+			p2.run_true(sib)
+		}
 	}
 }
 
@@ -787,8 +753,10 @@ func xpass2(root *ast) error {
 		osx_proj:	make(map[string][]*ast),
 	}
 
-	p2.plumb(root.left)
-	p2.plumb(root.right)
+	//  test sanity of tree BEFORE any rewrites
+
+	p2.sanity(root.left)
+	p2.sanity(root.right)
 
 	if err := p2.parse_sets(root);  err != nil {
 		return err
@@ -858,14 +826,10 @@ func xpass2(root *ast) error {
 
 	p2.run_parent_argv(root)
 
-	/*
-	 *  second pass check of tree plumbing, always implies corruption
-	 *
-	 *  Note:
-	 *	would be nice to specify error occured in after rewiring
-	 */
+	//  retest sanity of tree AFTER any rewrites
 
-	p2.plumb(root.left)
-	p2.plumb(root.right)
+	p2.sanity(root.left)
+	p2.sanity(root.right)
+
 	return nil
 }
