@@ -700,6 +700,35 @@ func (p2 *pass2) flow_depends(root *ast) error {
 	return run2flow(root)
 }
 
+func (p2 *pass2) dup_names(a *ast) (err error) {
+	if a == nil {
+		return nil
+	}
+
+	if err = p2.dup_names(a.left);  err != nil {
+		return err
+	}
+	if err = p2.dup_names(a.right);  err != nil {
+		return err
+	}
+
+	if a.yy_tok == COMMANDS { 
+		seen := make(map[string]bool)
+
+		for kid := a.left;  kid != nil;  kid = kid.next {
+			if seen[kid.name] {
+				return fmt.Errorf(
+					"duplictate name %s, near line %d",
+					kid.name,
+					kid.line_no,
+				)
+			}
+			seen[kid.name] = true
+		}
+	}
+	return p2.dup_names(a.next)
+}
+
 func (p2 *pass2) run_true(a *ast) {
 
 	if a == nil {
@@ -757,6 +786,10 @@ func xpass2(root *ast) error {
 
 	p2.sanity(root.left)
 	p2.sanity(root.right)
+
+	if err := p2.dup_names(root);  err != nil {
+		return err
+	}
 
 	if err := p2.parse_sets(root);  err != nil {
 		return err
