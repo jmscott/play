@@ -39,14 +39,14 @@ FLOQ_YYDEBUG
 
 FLOQ_TRACE_COMPILE
 	Synopsis:
-		Compilation tracing, written to stdout
+		Compilation tracing, written to stderr
 	Usage:
 		export FLOQ_TRACE_COMPILE=true
 		floq compile bug.floq
 
 FLOQ_TRACE_NEXT_OP
 	Synopsis:
-		Trace transition from current to next goop, written to stdout
+		Trace transition from current to next goop, written to stderr
 	Usage:
 		export FLOQ_TRACE_NEXT_OP=true		
 		floq server bug.floq
