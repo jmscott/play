@@ -253,6 +253,11 @@ func (flo *flow) osx_flow(cmd *command) (out string_chan) {
 			str, err := stdout.ReadString('\n')
 			if err != nil {
 
+				os.Stderr.WriteString(
+					"ERROR: command failed: " +
+					cmd.name + "\n" +
+					pro.stderr.String() + "\n",
+				)
 				os.Stderr.Write(pro.stderr.Bytes())
 
 				//  unfortunalty we can not capture Stderr
