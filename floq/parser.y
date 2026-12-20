@@ -2,6 +2,21 @@
  *  Synopsis:
  *	Build an abstract syntax tree for "floq" language.
  *  Note:
+ *	-  ponder using null elements as placehoders in args[] array in
+ *	   "define command" statement:
+ *
+ *		define command abc as {
+ *			...
+ *			args: ["arg1", null, "args3"]
+ *
+ *		on invocation, the null place holders would be replaced
+ *		elements in the argv[] of the 
+ *
+ *			run abc("arg2", "arg4");
+ *
+ *		and any remaining args would still be appended to wnd of
+ *		argv[].
+ *
  *	-  ponder a new statement
  *
  *		splice "path/to/*.floq";
