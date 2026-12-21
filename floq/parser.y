@@ -116,7 +116,8 @@ func init() {
 %token	IS_NOT_NULL  IS_NOT_NULL_UINT64  IS_NOT_NULL_STRING  IS_NOT_NULL_BOOL
 
 %type	<uint64>	UINT64		
-%type	<string>	STRING  NAME  name
+%type	<string>	STRING  name
+%type	<name>		NAME
 %type	<ast>		NAME_LIST  name_list
 %type	<ast>		kv_store
 %type	<ast>		string
@@ -1431,9 +1432,7 @@ func (lex *yyLexState) scan_uint64(yylval *yySymType, c rune) (err error) {
 	if err != nil {
 		return
 	}
-	if !eof {
-		lex.pushback(c)		//  first character after ui64
-	}
+	lex.pushback(c)		//  first character after ui64
 
 	yylval.uint64, err = strconv.ParseUint(ui64, 10, 64)
 	return
@@ -1862,7 +1861,11 @@ func (lex *yyLexState) push_set() {
 }
 
 func (lex *yyLexState) pop_set() {
-	lex.jset_stack = lex.jset_stack[:len(lex.jset_stack)]
+	slen := len(lex.jset_stack)
+	if slen < 1 {
+		panic("slen<1")
+	}
+	lex.jset_stack = lex.jset_stack[:slen]
 }
 
 func (lex *yyLexState) jset() *jset {
@@ -1870,7 +1873,7 @@ func (lex *yyLexState) jset() *jset {
 
 	//  cheap sanity test
 	if slen < 0 {
-		panic("negative jset stack")
+		panic("slen<0")
 	}
 	return lex.jset_stack[slen]
 }
