@@ -1633,6 +1633,8 @@ func (lex *yyLexState) Lex(yylval *yySymType) (tok int) {
 		return MOD
 	case c == '/':
 		return DIV
+	case c == '*':
+		return MUL
 	case c == '+':
 		return ADD
 	case c == '-':
