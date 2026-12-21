@@ -132,7 +132,8 @@ func init() {
 %type	<kv_ref>	KV_REF
 
 %right			'?'  ':'
-%left			yy_OR  yy_AND
+%left			yy_OR
+%left			yy_AND
 %left			EQ  NEQ  GT  GTE  LT  LTE  MATCH  NOMATCH
 %left			ADD  SUB  CONCAT
 %left			MOD  MUL  DIV
