@@ -2,32 +2,25 @@
  *  Synopsis:
  *	Build an abstract syntax tree for "floq" language.
  *  Note:
- *	-  ponder using null elements as placehoders in args[] array in
+ *	-  ponder using empty array[] as placehoders in args[] array in
  *	   "define command" statement:
  *
  *		define command abc as {
  *			...
- *			args: ["arg1", null, "args3"]
+ *			args: ["arg1", [], "args3"]
  *
- *		on invocation, the null place holders would be replaced
+ *		on run invocation, the null place holders would be replaced
  *		elements in the argv[] of the 
  *
  *			run abc("arg2", "arg4");
  *
- *		and any remaining args would still be appended to wnd of
- *		argv[].
- *
- *	-  ponder a new statement
- *
- *		splice "path/to/*.floq";
+ *		and any remaining args would still be appended to end of argv[].
  *
  *	-  add action "floq keywords" to list language keywords.
  *
  *	-  can we relax the requirement that a "run <command>(..." must occur
  *	   before a projection of "<command>"?  why not just reorder the run
  *	   call order?
- *
- *	-  func lookahead() ignores eof.  that is not correct.
  */
 
 %{

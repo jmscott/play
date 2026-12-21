@@ -25,7 +25,7 @@ state 2
 	FLOW  shift 6
 	RUN  shift 5
 	DEFINE  shift 4
-	.  reduce 1 (src line 145)
+	.  reduce 1 (src line 138)
 
 	stmt  goto 7
 
@@ -85,7 +85,7 @@ state 7
 state 8
 	stmt_list:  stmt ';'.    (79)
 
-	.  reduce 79 (src line 935)
+	.  reduce 79 (src line 928)
 
 
 state 9
@@ -153,7 +153,7 @@ state 14
 state 15
 	stmt:  RUN NAME.    (70)
 
-	.  reduce 70 (src line 824)
+	.  reduce 70 (src line 817)
 
 
 state 16
@@ -167,7 +167,7 @@ state 16
 state 17
 	stmt:  FLOW NAME.    (71)
 
-	.  reduce 71 (src line 833)
+	.  reduce 71 (src line 826)
 
 
 state 18
@@ -180,7 +180,7 @@ state 18
 state 19
 	stmt_list:  stmt_list stmt ';'.    (80)
 
-	.  reduce 80 (src line 940)
+	.  reduce 80 (src line 933)
 
 
 state 20
@@ -193,25 +193,25 @@ state 20
 state 21
 	name:  NAME.    (44)
 
-	.  reduce 44 (src line 577)
+	.  reduce 44 (src line 570)
 
 
 state 22
 	name:  COMMAND_REF.    (45)
 
-	.  reduce 45 (src line 585)
+	.  reduce 45 (src line 578)
 
 
 state 23
 	name:  FLOW_REF.    (46)
 
-	.  reduce 46 (src line 593)
+	.  reduce 46 (src line 586)
 
 
 state 24
 	name:  TUPLE_REF.    (47)
 
-	.  reduce 47 (src line 601)
+	.  reduce 47 (src line 594)
 
 
 state 25
@@ -234,7 +234,7 @@ state 26
 state 27
 	stmt:  DEFINE COMMAND '('.    (68)
 
-	.  reduce 68 (src line 794)
+	.  reduce 68 (src line 787)
 
 
 state 28
@@ -252,7 +252,7 @@ state 28
 state 29
 	stmt:  DEFINE KVCACHE name.    (75)
 
-	.  reduce 75 (src line 873)
+	.  reduce 75 (src line 866)
 
 
 state 30
@@ -282,7 +282,7 @@ state 31
 	NOT  shift 47
 	KV_REF  shift 53
 	'('  shift 48
-	.  reduce 81 (src line 947)
+	.  reduce 81 (src line 940)
 
 	kv_store  goto 46
 	string  goto 50
@@ -345,13 +345,13 @@ state 37
 state 38
 	name_list:  name.    (61)
 
-	.  reduce 61 (src line 700)
+	.  reduce 61 (src line 693)
 
 
 state 39
 	stmt:  DEFINE SHARED KVCACHE name.    (76)
 
-	.  reduce 76 (src line 892)
+	.  reduce 76 (src line 885)
 
 
 state 40
@@ -407,13 +407,13 @@ state 41
 	SUB  shift 82
 	yy_IS  shift 84
 	'?'  shift 85
-	.  reduce 82 (src line 952)
+	.  reduce 82 (src line 945)
 
 
 state 42
 	expr:  constant.    (8)
 
-	.  reduce 8 (src line 195)
+	.  reduce 8 (src line 188)
 
 
 state 43
@@ -448,7 +448,7 @@ state 45
 state 46
 	expr:  kv_store.    (22)
 
-	.  reduce 22 (src line 378)
+	.  reduce 22 (src line 371)
 
 
 state 47
@@ -496,25 +496,25 @@ state 48
 state 49
 	constant:  UINT64.    (4)
 
-	.  reduce 4 (src line 169)
+	.  reduce 4 (src line 162)
 
 
 state 50
 	constant:  string.    (5)
 
-	.  reduce 5 (src line 175)
+	.  reduce 5 (src line 168)
 
 
 state 51
 	constant:  yy_TRUE.    (6)
 
-	.  reduce 6 (src line 177)
+	.  reduce 6 (src line 170)
 
 
 state 52
 	constant:  yy_FALSE.    (7)
 
-	.  reduce 7 (src line 185)
+	.  reduce 7 (src line 178)
 
 
 state 53
@@ -527,7 +527,7 @@ state 53
 state 54
 	string:  STRING.    (2)
 
-	.  reduce 2 (src line 155)
+	.  reduce 2 (src line 148)
 
 
 state 55
@@ -542,39 +542,39 @@ state 55
 state 56
 	stmt:  FLOW COMMAND_REF '(' ')'.    (74)
 
-	.  reduce 74 (src line 863)
+	.  reduce 74 (src line 856)
 
 
 state 57
 	stmt:  DEFINE yy_SET name AS jset.    (63)
 
-	.  reduce 63 (src line 729)
+	.  reduce 63 (src line 722)
 
 
 state 58
 	jset:  '{'.$$59 element_list '}' 
 	$$59: .    (59)
 
-	.  reduce 59 (src line 687)
+	.  reduce 59 (src line 680)
 
 	$$59  goto 97
 
 state 59
 	stmt:  DEFINE TUPLE name AS jset.    (64)
 
-	.  reduce 64 (src line 739)
+	.  reduce 64 (src line 732)
 
 
 state 60
 	stmt:  DEFINE COMMAND name AS jset.    (65)
 
-	.  reduce 65 (src line 766)
+	.  reduce 65 (src line 759)
 
 
 state 61
 	stmt:  DEFINE COMMAND name '.' name.    (66)
 
-	.  reduce 66 (src line 777)
+	.  reduce 66 (src line 770)
 
 
 state 62
@@ -582,7 +582,7 @@ state 62
 	stmt:  DEFINE COMMAND name '.' TUPLE_REF.AS jset 
 
 	AS  shift 98
-	.  reduce 47 (src line 601)
+	.  reduce 47 (src line 594)
 
 
 state 63
@@ -608,7 +608,7 @@ state 65
 	stmt:  RUN COMMAND_REF '(' arg_list ')'.    (73)
 
 	WHEN  shift 101
-	.  reduce 73 (src line 853)
+	.  reduce 73 (src line 846)
 
 
 state 66
@@ -1011,7 +1011,7 @@ state 86
 	expr:  COMMAND_REF '$'.$$11 name 
 	$$11: .    (11)
 
-	.  reduce 11 (src line 220)
+	.  reduce 11 (src line 213)
 
 	$$11  goto 124
 
@@ -1019,7 +1019,7 @@ state 87
 	expr:  COMMAND_REF '.'.$$14 name 
 	$$14: .    (14)
 
-	.  reduce 14 (src line 244)
+	.  reduce 14 (src line 237)
 
 	$$14  goto 125
 
@@ -1047,7 +1047,7 @@ state 88
 state 89
 	expr:  NAME '.'.    (13)
 
-	.  reduce 13 (src line 236)
+	.  reduce 13 (src line 229)
 
 
 state 90
@@ -1075,7 +1075,7 @@ state 91
 	expr:  FLOW_REF '.'.$$18 name 
 	$$18: .    (18)
 
-	.  reduce 18 (src line 319)
+	.  reduce 18 (src line 312)
 
 	$$18  goto 128
 
@@ -1083,7 +1083,7 @@ state 92
 	expr:  FLOW_REF '$'.$$20 name 
 	$$20: .    (20)
 
-	.  reduce 20 (src line 352)
+	.  reduce 20 (src line 345)
 
 	$$20  goto 129
 
@@ -1113,7 +1113,7 @@ state 93
 
 	CAST  shift 67
 	yy_IS  shift 84
-	.  reduce 39 (src line 510)
+	.  reduce 39 (src line 503)
 
 
 state 94
@@ -1167,14 +1167,14 @@ state 95
 	kv_store:  KV_REF '$'.$$77 name '(' expr ',' expr ')' 
 	$$77: .    (77)
 
-	.  reduce 77 (src line 915)
+	.  reduce 77 (src line 908)
 
 	$$77  goto 131
 
 state 96
 	string:  EXPAND_ENV string.    (3)
 
-	.  reduce 3 (src line 161)
+	.  reduce 3 (src line 154)
 
 
 state 97
@@ -1201,7 +1201,7 @@ state 98
 state 99
 	name_list:  name_list ',' name.    (62)
 
-	.  reduce 62 (src line 713)
+	.  reduce 62 (src line 706)
 
 
 state 100
@@ -1276,19 +1276,19 @@ state 102
 	SUB  shift 82
 	yy_IS  shift 84
 	'?'  shift 85
-	.  reduce 83 (src line 957)
+	.  reduce 83 (src line 950)
 
 
 state 103
 	expr:  expr CAST NAME.    (9)
 
-	.  reduce 9 (src line 197)
+	.  reduce 9 (src line 190)
 
 
 state 104
 	expr:  expr CAST yy_STRING.    (10)
 
-	.  reduce 10 (src line 211)
+	.  reduce 10 (src line 204)
 
 
 state 105
@@ -1331,7 +1331,7 @@ state 105
 	ADD  shift 83
 	SUB  shift 82
 	yy_IS  shift 84
-	.  reduce 23 (src line 380)
+	.  reduce 23 (src line 373)
 
 
 state 106
@@ -1375,7 +1375,7 @@ state 106
 	ADD  shift 83
 	SUB  shift 82
 	yy_IS  shift 84
-	.  reduce 24 (src line 388)
+	.  reduce 24 (src line 381)
 
 
 state 107
@@ -1410,7 +1410,7 @@ state 107
 	ADD  shift 83
 	SUB  shift 82
 	yy_IS  shift 84
-	.  reduce 25 (src line 396)
+	.  reduce 25 (src line 389)
 
 
 state 108
@@ -1445,7 +1445,7 @@ state 108
 	ADD  shift 83
 	SUB  shift 82
 	yy_IS  shift 84
-	.  reduce 26 (src line 404)
+	.  reduce 26 (src line 397)
 
 
 state 109
@@ -1480,7 +1480,7 @@ state 109
 	ADD  shift 83
 	SUB  shift 82
 	yy_IS  shift 84
-	.  reduce 27 (src line 412)
+	.  reduce 27 (src line 405)
 
 
 state 110
@@ -1515,7 +1515,7 @@ state 110
 	ADD  shift 83
 	SUB  shift 82
 	yy_IS  shift 84
-	.  reduce 28 (src line 420)
+	.  reduce 28 (src line 413)
 
 
 state 111
@@ -1550,7 +1550,7 @@ state 111
 	ADD  shift 83
 	SUB  shift 82
 	yy_IS  shift 84
-	.  reduce 29 (src line 428)
+	.  reduce 29 (src line 421)
 
 
 state 112
@@ -1585,7 +1585,7 @@ state 112
 	ADD  shift 83
 	SUB  shift 82
 	yy_IS  shift 84
-	.  reduce 30 (src line 436)
+	.  reduce 30 (src line 429)
 
 
 state 113
@@ -1620,7 +1620,7 @@ state 113
 	ADD  shift 83
 	SUB  shift 82
 	yy_IS  shift 84
-	.  reduce 31 (src line 444)
+	.  reduce 31 (src line 437)
 
 
 state 114
@@ -1655,7 +1655,7 @@ state 114
 	ADD  shift 83
 	SUB  shift 82
 	yy_IS  shift 84
-	.  reduce 32 (src line 453)
+	.  reduce 32 (src line 446)
 
 
 state 115
@@ -1687,7 +1687,7 @@ state 115
 	MUL  shift 80
 	DIV  shift 81
 	yy_IS  shift 84
-	.  reduce 33 (src line 462)
+	.  reduce 33 (src line 455)
 
 
 state 116
@@ -1716,7 +1716,7 @@ state 116
 
 	CAST  shift 67
 	yy_IS  shift 84
-	.  reduce 34 (src line 470)
+	.  reduce 34 (src line 463)
 
 
 state 117
@@ -1745,7 +1745,7 @@ state 117
 
 	CAST  shift 67
 	yy_IS  shift 84
-	.  reduce 35 (src line 478)
+	.  reduce 35 (src line 471)
 
 
 state 118
@@ -1774,7 +1774,7 @@ state 118
 
 	CAST  shift 67
 	yy_IS  shift 84
-	.  reduce 36 (src line 486)
+	.  reduce 36 (src line 479)
 
 
 state 119
@@ -1806,7 +1806,7 @@ state 119
 	MUL  shift 80
 	DIV  shift 81
 	yy_IS  shift 84
-	.  reduce 37 (src line 494)
+	.  reduce 37 (src line 487)
 
 
 state 120
@@ -1838,13 +1838,13 @@ state 120
 	MUL  shift 80
 	DIV  shift 81
 	yy_IS  shift 84
-	.  reduce 38 (src line 502)
+	.  reduce 38 (src line 495)
 
 
 state 121
 	expr:  expr yy_IS yy_NULL.    (40)
 
-	.  reduce 40 (src line 518)
+	.  reduce 40 (src line 511)
 
 
 state 122
@@ -2042,7 +2042,7 @@ state 129
 state 130
 	expr:  '(' expr ')'.    (42)
 
-	.  reduce 42 (src line 535)
+	.  reduce 42 (src line 528)
 
 
 state 131
@@ -2068,7 +2068,7 @@ state 132
 state 133
 	element_list:  element.    (52)
 
-	.  reduce 52 (src line 633)
+	.  reduce 52 (src line 626)
 
 
 state 134
@@ -2081,13 +2081,13 @@ state 134
 state 135
 	stmt:  DEFINE COMMAND name '.' TUPLE_REF AS jset.    (69)
 
-	.  reduce 69 (src line 800)
+	.  reduce 69 (src line 793)
 
 
 state 136
 	stmt:  DEFINE COMMANDS '(' name_list ')' AS jset.    (67)
 
-	.  reduce 67 (src line 783)
+	.  reduce 67 (src line 776)
 
 
 state 137
@@ -2133,13 +2133,13 @@ state 137
 	SUB  shift 82
 	yy_IS  shift 84
 	'?'  shift 85
-	.  reduce 72 (src line 842)
+	.  reduce 72 (src line 835)
 
 
 state 138
 	expr:  expr yy_IS NOT yy_NULL.    (41)
 
-	.  reduce 41 (src line 526)
+	.  reduce 41 (src line 519)
 
 
 state 139
@@ -2166,37 +2166,37 @@ state 139
 state 140
 	expr:  COMMAND_REF '$' $$11 name.    (12)
 
-	.  reduce 12 (src line 227)
+	.  reduce 12 (src line 220)
 
 
 state 141
 	expr:  COMMAND_REF '.' $$14 name.    (15)
 
-	.  reduce 15 (src line 247)
+	.  reduce 15 (src line 240)
 
 
 state 142
 	expr:  COMMAND_REF '[' expr ']'.    (16)
 
-	.  reduce 16 (src line 277)
+	.  reduce 16 (src line 270)
 
 
 state 143
 	expr:  FLOW_REF '[' expr ']'.    (17)
 
-	.  reduce 17 (src line 301)
+	.  reduce 17 (src line 294)
 
 
 state 144
 	expr:  FLOW_REF '.' $$18 name.    (19)
 
-	.  reduce 19 (src line 322)
+	.  reduce 19 (src line 315)
 
 
 state 145
 	expr:  FLOW_REF '$' $$20 name.    (21)
 
-	.  reduce 21 (src line 355)
+	.  reduce 21 (src line 348)
 
 
 state 146
@@ -2221,7 +2221,7 @@ state 147
 state 148
 	jset:  '{' $$59 element_list '}'.    (60)
 
-	.  reduce 60 (src line 692)
+	.  reduce 60 (src line 685)
 
 
 state 149
@@ -2285,7 +2285,7 @@ state 150
 	SUB  shift 82
 	yy_IS  shift 84
 	'?'  shift 85
-	.  reduce 43 (src line 540)
+	.  reduce 43 (src line 533)
 
 
 state 151
@@ -2312,38 +2312,38 @@ state 151
 state 152
 	element_list:  element_list ',' element.    (53)
 
-	.  reduce 53 (src line 639)
+	.  reduce 53 (src line 632)
 
 
 state 153
 	element:  name ':' value.    (51)
 
-	.  reduce 51 (src line 619)
+	.  reduce 51 (src line 612)
 
 
 state 154
 	value:  constant.    (48)
 
-	.  reduce 48 (src line 611)
+	.  reduce 48 (src line 604)
 
 
 state 155
 	value:  jset.    (49)
 
-	.  reduce 49 (src line 613)
+	.  reduce 49 (src line 606)
 
 
 state 156
 	value:  array.    (50)
 
-	.  reduce 50 (src line 615)
+	.  reduce 50 (src line 608)
 
 
 state 157
 	array:  '['.$$57 component_list ']' 
 	$$57: .    (57)
 
-	.  reduce 57 (src line 677)
+	.  reduce 57 (src line 670)
 
 	$$57  goto 159
 
@@ -2400,7 +2400,7 @@ state 159
 
 	EXPAND_ENV  shift 55
 	STRING  shift 54
-	.  reduce 54 (src line 648)
+	.  reduce 54 (src line 641)
 
 	string  goto 162
 	component_list  goto 161
@@ -2438,7 +2438,7 @@ state 161
 state 162
 	component_list:  string.    (55)
 
-	.  reduce 55 (src line 653)
+	.  reduce 55 (src line 646)
 
 
 state 163
@@ -2500,19 +2500,19 @@ state 164
 state 165
 	array:  '[' $$57 component_list ']'.    (58)
 
-	.  reduce 58 (src line 681)
+	.  reduce 58 (src line 674)
 
 
 state 166
 	kv_store:  KV_REF '$' $$77 name '(' expr ',' expr ')'.    (78)
 
-	.  reduce 78 (src line 918)
+	.  reduce 78 (src line 911)
 
 
 state 167
 	component_list:  component_list ',' string.    (56)
 
-	.  reduce 56 (src line 664)
+	.  reduce 56 (src line 657)
 
 
 102 terminals, 24 nonterminals
